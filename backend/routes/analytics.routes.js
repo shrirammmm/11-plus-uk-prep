@@ -1,13 +1,15 @@
-const express = require('express');
-const router = express.Router();
-const controller = require('../controllers/analytics.controller');
-const authenticate = require('../middleware/auth');
-const requireRole = require('../middleware/rbac');
+const express    = require('express')
+const router     = express.Router()
+const controller = require('../controllers/analytics.controller')
+const authenticate = require('../middleware/auth')
+const requireRole  = require('../middleware/rbac')
 
-const parentOnly = [authenticate, requireRole('parent', 'admin')];
+const analyticsAccess = [authenticate, requireRole('parent', 'admin', 'student')]
 
 // GET /api/analytics/student/:studentId
-// Returns topic stats + recent sessions for the parent dashboard
-router.get('/student/:studentId', ...parentOnly, controller.getStudentAnalytics);
+router.get('/student/:studentId', ...analyticsAccess, controller.getStudentAnalytics)
 
-module.exports = router;
+// GET /api/analytics/leaderboard
+router.get('/leaderboard', ...analyticsAccess, controller.getLeaderboard)
+
+module.exports = router

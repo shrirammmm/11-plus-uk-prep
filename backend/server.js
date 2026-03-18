@@ -10,6 +10,7 @@ const testRoutes      = require('./routes/test.routes');
 const answerRoutes    = require('./routes/answer.routes');
 const analyticsRoutes = require('./routes/analytics.routes');
 const stripeRoutes    = require('./routes/stripe.routes');
+const historyRoutes   = require('./routes/history.routes');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -39,6 +40,7 @@ app.use('/api/sessions',   testRoutes);
 app.use('/api/sessions',   answerRoutes);
 app.use('/api/analytics',  analyticsRoutes);
 app.use('/api',            stripeRoutes);
+app.use('/api/history',    historyRoutes);
 
 // ── 404
 app.use((_req, res) => res.status(404).json({ error: 'Route not found' }));
@@ -54,8 +56,17 @@ app.listen(PORT, () => {
   console.log(`Server running on port ${PORT} [${process.env.NODE_ENV}]`);
 });
 
-module.exports = app;
+// ── Weekly report cron job (Sunday 18:00 GMT)
+// Only start in production or if explicitly enabled in dev
+if (process.env.NODE_ENV === 'production' || process.env.ENABLE_CRON === 'true') {
+  require('./jobs/weeklyReport.job');
+  console.log('📅 Weekly report cron job started');
+}
+
+// ── DB connection check
 const db = require('./db');
 db.query('SELECT NOW()')
-  .then(() => console.log('🚀 SUCCESS: The Waiter and Kitchen are talking!'))
+  .then(() => console.log('🚀 DB connected successfully'))
   .catch(err => console.error('❌ DB ERROR:', err.message));
+
+module.exports = app;

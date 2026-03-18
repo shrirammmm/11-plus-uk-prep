@@ -3,25 +3,32 @@ import { AuthProvider } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
 
 // Pages
-import LoginPage from './pages/LoginPage'
-import RegisterPage from './pages/RegisterPage'
-import DashboardPage from './pages/DashboardPage'
-import AnalyticsPage from './pages/AnalyticsPage'
-import SubscriptionPage from './pages/SubscriptionPage'
-import StudentHomePage from './pages/StudentHomePage'
-import TestPage from './pages/TestPage'
-import ResultsPage from './pages/ResultsPage'
+import LoginPage          from './pages/LoginPage'
+import RegisterPage       from './pages/RegisterPage'
+import VerifyEmailPage    from './pages/VerifyEmailPage'
+import ForgotPasswordPage from './pages/ForgotPasswordPage'
+import ResetPasswordPage  from './pages/ResetPasswordPage'
+import DashboardPage      from './pages/DashboardPage'
+import AnalyticsPage      from './pages/AnalyticsPage'
+import SubscriptionPage   from './pages/SubscriptionPage'
+import StudentHomePage    from './pages/StudentHomePage'
+import TestPage           from './pages/TestPage'
+import ResultsPage        from './pages/ResultsPage'
 
 export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
-          {/* Public */}
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
 
-          {/* Parent-only */}
+          {/* ── Public ── */}
+          <Route path="/login"           element={<LoginPage />} />
+          <Route path="/register"        element={<RegisterPage />} />
+          <Route path="/verify-email"    element={<VerifyEmailPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password"  element={<ResetPasswordPage />} />
+
+          {/* ── Parent-only ── */}
           <Route path="/dashboard" element={
             <ProtectedRoute allowedRoles={['parent']}>
               <DashboardPage />
@@ -38,12 +45,12 @@ export default function App() {
             </ProtectedRoute>
           } />
 
-          {/* Student (and parent allowed to view) */}
+          {/* ── Student (and parent allowed to view) ── */}
           <Route path="/student/:studentId" element={
             <ProtectedRoute allowedRoles={['student', 'parent']}>
               <StudentHomePage />
             </ProtectedRoute>
-          } />
+          } />  
           <Route path="/test/:sessionId" element={
             <ProtectedRoute allowedRoles={['student', 'parent']}>
               <TestPage />
@@ -55,9 +62,10 @@ export default function App() {
             </ProtectedRoute>
           } />
 
-          {/* Default redirect */}
-          <Route path="/" element={<Navigate to="/login" replace />} />
-          <Route path="*" element={<Navigate to="/login" replace />} />
+          {/* ── Default ── */}
+          <Route path="/"  element={<Navigate to="/login" replace />} />
+          <Route path="*"  element={<Navigate to="/login" replace />} />
+
         </Routes>
       </BrowserRouter>
     </AuthProvider>

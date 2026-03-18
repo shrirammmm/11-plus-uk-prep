@@ -5,7 +5,9 @@ const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
     const [token, setToken] = useState(() => localStorage.getItem('token') || null)
-    const [parentToken, setParentToken] = useState(null)  // preserved while viewing student profile
+    const [parentToken, setParentToken] = useState(
+        () => localStorage.getItem('parentToken') || null
+    )
 
     const user = (() => {
         try { return token ? jwtDecode(token) : null }
@@ -14,13 +16,15 @@ export function AuthProvider({ children }) {
 
     const login = useCallback((newToken) => {
         localStorage.setItem('token', newToken)
+        localStorage.removeItem('parentToken')
         setToken(newToken)
         setParentToken(null)
     }, [])
 
     // Called when Parent switches to a student profile
     const switchToStudent = useCallback((studentToken) => {
-        setParentToken(token)                          // preserve parent JWT
+        setParentToken(token)
+        localStorage.setItem('parentToken', token)      // persist parent token
         localStorage.setItem('token', studentToken)
         setToken(studentToken)
     }, [token])
@@ -29,12 +33,14 @@ export function AuthProvider({ children }) {
     const switchToParent = useCallback(() => {
         if (!parentToken) return
         localStorage.setItem('token', parentToken)
+        localStorage.removeItem('parentToken')          // clean up
         setToken(parentToken)
         setParentToken(null)
     }, [parentToken])
 
     const logout = useCallback(() => {
         localStorage.removeItem('token')
+        localStorage.removeItem('parentToken')          // clean up
         setToken(null)
         setParentToken(null)
     }, [])

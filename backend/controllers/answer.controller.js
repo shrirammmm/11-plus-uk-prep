@@ -24,24 +24,44 @@ exports.saveAnswer = async (req, res, next) => {
         }
 
         // Determine correctness
-        let isCorrect = null;
-        if (selectedAnswerId) {
-            const optRes = await db.query(
-                `SELECT is_correct FROM question_options WHERE id = $1 AND question_id = $2`,
-                [selectedAnswerId, questionId]
-            );
-            isCorrect = optRes.rows[0]?.is_correct ?? null;
-        } else if (textAnswer !== undefined && textAnswer !== null) {
-            // Numerical / Text Input: compare against correct option text (trimmed, case-insensitive)
-            const optRes = await db.query(
-                `SELECT option_text FROM question_options WHERE question_id = $1 AND is_correct = TRUE LIMIT 1`,
-                [questionId]
-            );
-            if (optRes.rows[0]) {
-                isCorrect = optRes.rows[0].option_text.trim().toLowerCase() === String(textAnswer).trim().toLowerCase();
-            }
-        }
+       // Determine correctness
+let isCorrect = null;
+if (selectedAnswerId) {
+    const optRes = await db.query(
+        `SELECT is_correct FROM question_options WHERE id = $1 AND question_id = $2`,
+        [selectedAnswerId, questionId]
+    );
+    isCorrect = optRes.rows[0]?.is_correct ?? null;
+} else if (textAnswer !== undefined && textAnswer !== null && textAnswer !== '') {
+    const optRes = await db.query(
+        `SELECT option_text FROM question_options 
+         WHERE question_id = $1 AND is_correct = TRUE LIMIT 1`,
+        [questionId]
+    );
+    if (optRes.rows[0]) {
+        // Normalise both answers — strip £, $, spaces, commas
+        const normalize = (str) => String(str)
+            .trim()
+            .toLowerCase()
+            .replace(/[£$€,\s]/g, '')  // remove currency symbols and spaces
+            .replace(/\.?0+$/, '')      // remove trailing zeros: 6.230 → 6.23
 
+        const correct = normalize(optRes.rows[0].option_text)
+        const given   = normalize(textAnswer)
+
+        // Also try numeric comparison for numbers
+        const correctNum = parseFloat(correct)
+        const givenNum   = parseFloat(given)
+
+        if (!isNaN(correctNum) && !isNaN(givenNum)) {
+            isCorrect = Math.abs(correctNum - givenNum) < 0.01
+        } else {
+            isCorrect = correct === given
+        }
+    } else {
+        isCorrect = null
+    }
+}
         // Upsert into user_answers
         await db.query(
             `INSERT INTO user_answers (session_id, question_id, selected_answer_id, text_answer, is_correct, time_taken_seconds)

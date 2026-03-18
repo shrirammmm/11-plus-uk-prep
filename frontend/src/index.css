@@ -561,101 +561,47 @@ select {
 
 /* ─── ANIMATIONS ─────────────────────────────────────────────────────── */
 @keyframes fadeIn {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(-16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes pulse {
-
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.5;
-  }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
 }
 
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  to { transform: rotate(360deg); }
 }
 
 @keyframes shimmer {
-  from {
-    background-position: -200% center;
-  }
-
-  to {
-    background-position: 200% center;
-  }
+  from { background-position: -200% center; }
+  to { background-position: 200% center; }
 }
 
 @keyframes float {
-
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-
-  50% {
-    transform: translateY(-12px);
-  }
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
 }
 
 @keyframes glow-pulse {
-
-  0%,
-  100% {
-    box-shadow: var(--shadow-glow);
-  }
-
-  50% {
-    box-shadow: 0 0 40px rgba(124, 58, 237, 0.6);
-  }
+  0%, 100% { box-shadow: var(--shadow-glow); }
+  50% { box-shadow: 0 0 40px rgba(124, 58, 237, 0.6); }
 }
 
 @keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .anim-fade-in {
@@ -854,7 +800,6 @@ select {
 
 /* ─── RESPONSIVE ─────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
-
   .grid-2,
   .grid-3,
   .grid-4 {
@@ -879,92 +824,176 @@ select {
     padding: 0 var(--sp-md);
   }
 }
-/* ─── LIGHT MODE OVERRIDES ──────────────────────────────────────────── */
+
+/* ─── LIGHT MODE ─────────────────────────────────────────────────────── */
 [data-theme="light"] {
   --clr-bg: #f8fafc;
   --clr-bg-2: #ffffff;
   --clr-surface: rgba(255, 255, 255, 0.9);
   --clr-surface-2: rgba(0, 0, 0, 0.05);
   --clr-border: rgba(0, 0, 0, 0.1);
-
   --clr-text: #0f172a;
   --clr-text-muted: #475569;
   --clr-text-dim: #64748b;
-
   --grad-hero: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 50%, #f8fafc 100%);
   --grad-card: linear-gradient(145deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.4));
-  
   --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
   --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 16px 64px rgba(0, 0, 0, 0.1);
   --shadow-glow: 0 0 24px rgba(124, 58, 237, 0.15);
 }
 
-/* Make sure text stays readable on light glass cards */
-[data-theme="light"] .glass, 
-[data-theme="light"] .glass-dark {
-    background: rgba(255, 255, 255, 0.7);
-    color: var(--clr-text);
+[data-theme="light"] .page-bg {
+  background:
+    radial-gradient(ellipse 70% 50% at 15% 10%, rgba(124, 58, 237, 0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 85% 85%, rgba(20, 184, 166, 0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 80% at 50% 50%, #f0f4ff 0%, #e8f0fe 100%);
 }
- /* Make the Navbar switch to light mode */
+
 [data-theme="light"] .navbar {
   background: rgba(255, 255, 255, 0.85);
   border-bottom: 1px solid var(--clr-border);
 }
 
-/* Fix the logo text color in light mode so it's easy to read */
 [data-theme="light"] .navbar .gradient-text {
   background: linear-gradient(135deg, var(--clr-violet-dk), var(--clr-violet));
   -webkit-background-clip: text;
-  background-clip: text; /* <--- ADD THIS LINE HERE */
+  background-clip: text;
   -webkit-text-fill-color: transparent;
 }
-/* ─── ULTIMATE LIGHT MODE COMPONENT FIXES ─── */
 
-/* 1. Modal Boxes (The PIN Popup) */
-[data-theme="light"] .modal-box {
-    background: #ffffff;
-    border: 1px solid var(--clr-border);
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
-}
-
-/* 2. Form Inputs (The PIN typing box & Add Student box) */
-[data-theme="light"] .form-input {
-    background: #f1f5f9;
-    color: var(--clr-text);
-    border: 1px solid rgba(0, 0, 0, 0.15);
-}
-[data-theme="light"] .form-input::placeholder {
-    color: var(--clr-text-dim);
-}
-[data-theme="light"] .form-input:focus {
-    background: #ffffff;
-    border-color: var(--clr-violet);
-}
-
-/* 3. Cards (Dashboard students & Subscription plans) */
-[data-theme="light"] .card, 
+[data-theme="light"] .card,
 [data-theme="light"] .auth-card {
-    background: #ffffff;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  color: var(--clr-text);
 }
 
-/* 4. Glass Elements (Analytics "Needs Improvement" rows) */
-[data-theme="light"] .glass, 
+[data-theme="light"] .glass,
 [data-theme="light"] .glass-dark {
-    background: #ffffff;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    color: var(--clr-text);
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  color: var(--clr-text);
 }
 
-/* 5. Test Options (Multiple choice buttons on the test page) */
-[data-theme="light"] .option-btn {
-    background: #ffffff;
-    border: 1.5px solid rgba(0, 0, 0, 0.15);
-    color: var(--clr-text);
+[data-theme="light"] .modal-box {
+  background: #ffffff;
+  border: 1px solid var(--clr-border);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
 }
+
+[data-theme="light"] .form-input {
+  background: #f1f5f9;
+  color: var(--clr-text);
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+
+[data-theme="light"] .form-input::placeholder {
+  color: var(--clr-text-dim);
+}
+
+[data-theme="light"] .form-input:focus {
+  background: #ffffff;
+  border-color: var(--clr-violet);
+}
+
+[data-theme="light"] .option-btn {
+  background: #ffffff;
+  border: 1.5px solid rgba(0, 0, 0, 0.15);
+  color: var(--clr-text);
+}
+
 [data-theme="light"] .option-btn:hover:not(:disabled) {
-    background: rgba(124, 58, 237, 0.05); /* Very light violet */
-    border-color: var(--clr-violet);
+  background: rgba(124, 58, 237, 0.05);
+  border-color: var(--clr-violet);
+}
+
+[data-theme="light"] .btn-ghost {
+  color: #374151;
+  border-color: rgba(0, 0, 0, 0.15);
+}
+
+[data-theme="light"] .btn-ghost:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: #1e293b;
+}
+
+[data-theme="light"] .btn-outline {
+  color: #374151;
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="light"] .btn-outline:hover {
+  border-color: var(--clr-violet);
+  color: var(--clr-violet);
+}
+
+[data-theme="light"] .xp-bar-track {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .progress-track {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+[data-theme="light"] .orb-violet {
+  background: rgba(124, 58, 237, 0.06);
+}
+
+[data-theme="light"] .orb-teal {
+  background: rgba(20, 184, 166, 0.06);
+}
+
+[data-theme="light"] .orb-amber {
+  background: rgba(245, 158, 11, 0.05);
+}
+
+[data-theme="light"] h1,
+[data-theme="light"] h2,
+[data-theme="light"] h3,
+[data-theme="light"] h4,
+[data-theme="light"] h5,
+[data-theme="light"] h6 {
+  color: #1e1b4b;
+}
+
+[data-theme="light"] .text-muted {
+  color: #475569 !important;
+}
+
+[data-theme="light"] .text-dim {
+  color: #64748b !important;
+}
+
+[data-theme="light"] .recharts-text,
+[data-theme="light"] .recharts-cartesian-axis-tick-value,
+[data-theme="light"] .recharts-polar-angle-axis-tick-value {
+  fill: #475569 !important;
+}
+
+[data-theme="light"] [style*="rgba(255,255,255,0.03)"] { background: rgba(0, 0, 0, 0.03) !important; }
+[data-theme="light"] [style*="rgba(255,255,255,0.04)"] { background: rgba(0, 0, 0, 0.04) !important; }
+[data-theme="light"] [style*="rgba(255,255,255,0.05)"] { background: rgba(0, 0, 0, 0.05) !important; }
+[data-theme="light"] [style*="rgba(255,255,255,0.06)"] { background: rgba(0, 0, 0, 0.05) !important; }
+[data-theme="light"] [style*="rgba(255,255,255,0.08)"] { background: rgba(0, 0, 0, 0.06) !important; }
+[data-theme="light"] [style*="rgba(255,255,255,0.09)"] { background: rgba(0, 0, 0, 0.06) !important; }
+[data-theme="light"] [style*="rgba(255,255,255,0.1)"]  { background: rgba(0, 0, 0, 0.07) !important; }
+
+[data-theme="light"] [style*="rgba(255,255,255,0.55)"],
+[data-theme="light"] [style*="rgba(255,255,255,0.5)"],
+[data-theme="light"] [style*="rgba(255,255,255,0.45)"],
+[data-theme="light"] [style*="rgba(255,255,255,0.4)"] {
+  color: #475569 !important;
+}
+
+[data-theme="light"] [style*="rgba(255,255,255,0.35)"],
+[data-theme="light"] [style*="rgba(255,255,255,0.3)"] {
+  color: #64748b !important;
+}
+
+[data-theme="light"] [style*="rgba(249,115,22,0.15)"],
+[data-theme="light"] [style*="rgba(245,158,11,0.18)"],
+[data-theme="light"] [style*="rgba(245,158,11,0.1)"] {
+  background: rgba(245, 158, 11, 0.08) !important;
 }
