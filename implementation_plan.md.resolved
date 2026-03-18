@@ -1,0 +1,219 @@
+# 11+ Exam Prep SaaS Platform — MVP Implementation Plan
+
+## Overview
+
+A full-stack SaaS platform for UK 11+ exam preparation. Parents subscribe, add child profiles, and view analytics. Students take timed, gamified practice tests. The MVP covers **English and Maths** only.
+
+**Stack:** React.js (Vite) · Node.js/Express · PostgreSQL · JWT · Stripe
+
+---
+
+## User Review Required
+
+> [!IMPORTANT]
+> **Stripe Keys** — The `.env.example` will include placeholders for `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and `STRIPE_PRICE_ID`. You will need real or test keys from your Stripe dashboard before payment flows can be tested.
+
+> [!IMPORTANT]
+> **PostgreSQL** — The plan assumes a locally running PostgreSQL instance. Please confirm DB name, host, port, and superuser credentials before execution so we can populate the `.env.example` accurately.
+
+> [!WARNING]
+> **Monorepo layout** — All code will be written inside `D:\ram's\uk admission proj\test_schema\` as:
+> ```
+> test_schema/
+> ├── backend/      # Node.js/Express API
+> ├── frontend/     # React (Vite) app
+> └── database/     # SQL schema + seed files
+> ```
+> If you prefer a different top-level structure, let me know before I start.
+
+---
+
+## Proposed Changes
+
+### Database Layer
+
+#### [NEW] [schema.sql](file:///D:/ram's/uk admission proj/test_schema/database/schema.sql)
+Full PostgreSQL DDL covering all tables. Order of creation respects foreign keys:
+1. `subjects`, `topics`, `subtopics`
+2. `questions`, `question_options`
+3. `parents`, `students`
+4. `plans`, `user_subscriptions`, `payments`
+5. `practice_sessions`, `session_questions`, `user_answers`, `student_topic_stats`
+
+Performance indexes on: `questions(subtopic_id, is_active)`, `session_questions(session_id)`, `user_answers(session_id, question_id)`, `student_topic_stats(student_id, topic_id)`.
+
+**Student PIN column** — `students` table gains two new columns:
+- `pin_hash VARCHAR(255)` — bcrypt hash of the 4-digit PIN set by the parent.
+- `pin_set_at TIMESTAMPTZ` — audit timestamp.
+
+#### [NEW] [seed.sql](file:///D:/ram's/uk admission proj/test_schema/database/seed.sql)
+Seed data: 2 subjects (English, Maths), core topics/subtopics, 2 subscription plans (Free/Premium), and ~10 sample questions with options.
+
+---
+
+### Backend (`backend/`)
+
+#### [NEW] package.json + .env.example
+Dependencies: `express`, `pg`, `bcryptjs`, `jsonwebtoken`, `stripe`, `cors`, `dotenv`, `helmet`, `express-validator`.
+Dev: `nodemon`.
+
+#### [NEW] server.js
+Entry point — mounts all routers, sets up CORS/Helmet, starts on `PORT`.
+
+#### [NEW] db/index.js
+`pg.Pool` singleton with connection string from env.
+
+#### [NEW] middleware/auth.js
+JWT verification middleware — attaches `req.user = { id, role }`.
+
+#### [NEW] middleware/rbac.js
+`requireRole('parent' | 'admin')` factory — blocks unauthorized access.
+
+#### [NEW] routes/ + controllers/
+| Route file | Key endpoints |
+|---|---|
+| `auth.routes.js` | `POST /api/auth/register`, `POST /api/auth/login` |
+| `parent.routes.js` | `GET/POST /api/parents/students`, `GET /api/parents/subscription` |
+| `parent.routes.js` | `POST /api/parents/students/:studentId/set-pin` — parent sets a 4-digit PIN (stored bcrypt-hashed). |
+| `auth.routes.js` | `POST /api/auth/student-login` — accepts `{ studentId, pin }`, verifies hash, returns a **student-scoped JWT** (`role: 'student'`, `studentId`). |
+| `test.routes.js` | `POST /api/sessions/start`, `GET /api/sessions/:id` |
+| `answer.routes.js` | `POST /api/sessions/:id/answers` (real-time save) |
+| `analytics.routes.js` | `GET /api/analytics/student/:studentId` |
+| `stripe.routes.js` | `POST /api/stripe/create-checkout`, `POST /api/webhooks/stripe` |
+
+Each route file has a matching controller file (`controllers/auth.controller.js`, etc.).
+
+**Student JWT scope** — The RBAC middleware will accept both `role: 'parent'` (full access) and `role: 'student'` (session + answer routes only). A student token cannot access parent or subscription endpoints.
+
+---
+
+### Frontend (`frontend/`)
+
+#### [NEW] Vite + React scaffold
+`npx create-vite@latest frontend --template react` initialized inside the workspace.
+
+#### [NEW] Global Design System (`src/index.css`)
+CSS custom properties: color palette (deep violet + amber accent), typography (Google Fonts — **Inter**), spacing scale, glassmorphism card styles, button variants, and responsive breakpoints (tablet-first at 768 px).
+
+#### [NEW] React Router layout (`src/App.jsx`)
+- `/` → Landing page / marketing
+- `/login`, `/register` → Auth pages
+- `/dashboard` → Parent Dashboard (protected)
+- `/student/:studentId` → Student home (protected)
+- `/test/:sessionId` → Test environment (protected)
+- `/results/:sessionId` → Results screen (protected)
+
+#### [NEW] Auth Context (`src/context/AuthContext.jsx`)
+Stores JWT, user role, and exposes login/logout helpers. `ProtectedRoute` component wraps role-gated pages.
+
+#### [NEW] Parent Pages
+- **`RegisterPage.jsx` / `LoginPage.jsx`** — Form validation, error display.
+- **`DashboardPage.jsx`** — Lists children, links to their analytics, shows subscription status + upgrade CTA. Each child card includes:
+  - A **"Set PIN"** input (4-digit, parent-only) that POSTs to `/api/parents/students/:studentId/set-pin`.
+  - A **"Switch to Student Profile"** button that opens a modal prompting the child to enter their 4-digit PIN. On success the parent's JWT is replaced in-memory with the returned student JWT and the browser navigates to `/student/:studentId`. The parent JWT is preserved in a separate `parentToken` variable so the parent can switch back without re-logging in.
+- **`AnalyticsPage.jsx`** — Recharts `RadarChart` (topic accuracy), `BarChart` (sessions over time), weak-topic highlight list.
+- **`SubscriptionPage.jsx`** — Current plan display, Stripe Checkout redirect button.
+
+#### [NEW] Student Pages
+- **`StudentHomePage.jsx`** — Subject selector cards (English / Maths) with gamified styling (XP bar, avatar).
+- **`TestPage.jsx`** — The core test environment:
+  - **On mount:** calls `GET /api/sessions/:id`. If `status === 'in_progress'`, computes remaining time as `time_limit_seconds - Math.floor((Date.now() - new Date(started_at)) / 1000)`. The timer initialises from this residual value, never from the full `time_limit_seconds`, preventing cheating via page refresh.
+  - If `status === 'completed'`, immediately redirects to `/results/:sessionId`.
+  - Sticky countdown timer — un-pausable once initialised.
+  - Dynamic question renderer: `MultipleChoice`, `TextInput`, `NumericalInput` based on `ui_type`.
+  - Inline `image_description` display panel.
+  - Per-answer POST to `/api/sessions/:id/answers` on selection.
+  - Auto-submit on timer expiry.
+- **`ResultsPage.jsx`** — Score ring (%), correct/incorrect count, per-question review with explanation.
+
+#### [NEW] Shared Components
+`Navbar.jsx`, `Timer.jsx`, `QuestionCard.jsx`, `OptionButton.jsx`, `LoadingSpinner.jsx`, `ProgressBar.jsx`.
+
+---
+
+## Verification Plan
+
+### Automated / CLI Tests
+
+> No existing tests exist (empty workspace). The following commands verify each layer:
+
+#### 1. Database Migration
+```bash
+# Run from project root — requires psql in PATH and a configured .env
+cd "D:\ram's\uk admission proj\test_schema"
+psql -U <your_user> -d <your_db> -f database/schema.sql
+psql -U <your_user> -d <your_db> -f database/seed.sql
+# Expected: all CREATE TABLE and INSERT statements succeed with no errors
+```
+
+#### 2. Backend Server Smoke Test
+```bash
+cd backend
+npm install
+npm run dev
+# Server should log: "Server running on port 5000" and "Database connected"
+```
+
+Then in a second terminal:
+```bash
+# Register a parent
+curl -X POST http://localhost:5000/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"Password123!"}'
+# Expected: 201 with { token, user }
+
+# Login
+curl -X POST http://localhost:5000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"Password123!"}'
+# Expected: 200 with { token, user }
+```
+
+#### 3. Stripe Webhook (Local Development)
+
+> [!IMPORTANT]
+> **Stripe CLI is required to test payment webhooks locally.** Without it, Stripe events (e.g. `checkout.session.completed`) will never reach the backend and the database will not register the payment or activate the subscription.
+
+```bash
+# In a third terminal — install Stripe CLI first if not already installed
+# https://stripe.com/docs/stripe-cli
+stripe listen --forward-to localhost:5000/api/webhooks/stripe
+# Output will show: "Ready! Your webhook signing secret is whsec_..."
+# Copy this value into .env as STRIPE_WEBHOOK_SECRET
+```
+
+With the Stripe CLI running, trigger a test payment event:
+```bash
+stripe trigger checkout.session.completed
+# Expected: backend logs "Webhook received: checkout.session.completed"
+# and user_subscriptions row is set to is_active = true
+```
+
+#### 3. Frontend Build Check
+```bash
+cd frontend
+npm install
+npm run build
+# Expected: no TypeScript/build errors; dist/ folder created
+```
+
+#### 4. Frontend Dev Server
+```bash
+npm run dev
+# Expected: Vite server at http://localhost:5173
+# Open browser — landing page renders with correct fonts and colors
+```
+
+### Manual End-to-End Flow (Browser)
+
+1. **Register** as a parent → confirm JWT stored in localStorage.
+2. **Add a student** child profile from the dashboard.
+3. **Set PIN** for the child (4-digit) from the child card on the dashboard.
+4. **Click "Switch to Student Profile"** → enter PIN in modal → confirm navigation to `/student/:studentId` with a student-scoped JWT.
+5. **Start a test** (English, 5 questions) → verify timer counts down.
+6. **Refresh the page mid-test** → confirm timer resumes from the correct residual time (not from scratch).
+7. **Answer questions** → confirm each answer POSTs to backend (Network tab).
+8. **Let timer expire** → confirm auto-submit fires and redirects to Results.
+9. **Switch back to parent view** → confirm parent JWT is restored and dashboard loads.
+10. **View Analytics** → confirm Recharts graphs render with session data.
+11. *(Optional / Stripe test mode)* Run `stripe listen`, click **Upgrade** → complete payment → confirm `is_active = true` in DB.

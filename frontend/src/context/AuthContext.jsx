@@ -1,0 +1,49 @@
+import { createContext, useContext, useState, useCallback } from 'react'
+import { jwtDecode } from 'jwt-decode'
+
+const AuthContext = createContext(null)
+
+export function AuthProvider({ children }) {
+    const [token, setToken] = useState(() => localStorage.getItem('token') || null)
+    const [parentToken, setParentToken] = useState(null)  // preserved while viewing student profile
+
+    const user = (() => {
+        try { return token ? jwtDecode(token) : null }
+        catch { return null }
+    })()
+
+    const login = useCallback((newToken) => {
+        localStorage.setItem('token', newToken)
+        setToken(newToken)
+        setParentToken(null)
+    }, [])
+
+    // Called when Parent switches to a student profile
+    const switchToStudent = useCallback((studentToken) => {
+        setParentToken(token)                          // preserve parent JWT
+        localStorage.setItem('token', studentToken)
+        setToken(studentToken)
+    }, [token])
+
+    // Called when parent switches back from a student profile
+    const switchToParent = useCallback(() => {
+        if (!parentToken) return
+        localStorage.setItem('token', parentToken)
+        setToken(parentToken)
+        setParentToken(null)
+    }, [parentToken])
+
+    const logout = useCallback(() => {
+        localStorage.removeItem('token')
+        setToken(null)
+        setParentToken(null)
+    }, [])
+
+    return (
+        <AuthContext.Provider value={{ token, user, parentToken, login, logout, switchToStudent, switchToParent }}>
+            {children}
+        </AuthContext.Provider>
+    )
+}
+
+export const useAuth = () => useContext(AuthContext)
