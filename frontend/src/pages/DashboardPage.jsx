@@ -7,7 +7,7 @@ import LoadingSpinner from '../components/LoadingSpinner'
 import ParentBackground from '../components/ParentBackground'
 
 export default function DashboardPage() {
-    const { user, switchToStudent } = useAuth()
+    const { user } = useAuth()
     const navigate = useNavigate()
 
     const [students, setStudents] = useState([])
@@ -61,16 +61,10 @@ export default function DashboardPage() {
         if (!/^\d{4}$/.test(pinValue)) return setPinError('PIN must be exactly 4 digits.')
         setPinLoading(true); setPinError('')
         try {
-            if (pinModal.mode === 'set') {
-                await api.post(`/api/parents/students/${pinModal.studentId}/set-pin`, { pin: pinValue })
-                setPinModal(null); setPinValue(''); fetchData()
-            } else {
-                const res = await api.post('/api/auth/student-login', { studentId: pinModal.studentId, pin: pinValue })
-                switchToStudent(res.data.token)
-                navigate(`/student/${pinModal.studentId}`)
-            }
+            await api.post(`/api/parents/students/${pinModal.studentId}/set-pin`, { pin: pinValue })
+            setPinModal(null); setPinValue(''); fetchData()
         } catch (e) {
-            setPinError(e.response?.data?.message || 'Incorrect PIN.')
+            setPinError(e.response?.data?.message || 'Could not save PIN.')
         } finally { setPinLoading(false) }
     }
 
@@ -189,8 +183,8 @@ export default function DashboardPage() {
                                                 key={s.id}
                                                 student={s}
                                                 colors={clr}
-                                                onSetPin={() => { setPinModal({ studentId: s.id, mode: 'set' }); setPinValue(''); setPinError('') }}
-                                                onSwitch={() => { setPinModal({ studentId: s.id, mode: 'switch' }); setPinValue(''); setPinError('') }}
+                                                onSetPin={() => { setPinModal({ studentId: s.id }); setPinValue(''); setPinError('') }}
+                                                onOpenStudent={() => navigate(`/student/${s.id}`)}
                                                 onAnalytics={() => navigate(`/analytics/${s.id}`)}
                                             />
                                         )
@@ -249,13 +243,9 @@ export default function DashboardPage() {
             {pinModal && (
                 <div className="modal-overlay" onClick={() => setPinModal(null)}>
                     <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-                        <h2 className="display-sm" style={{ marginBottom: '0.5rem' }}>
-                            {pinModal.mode === 'set' ? '🔒 Set Student PIN' : '🧒 Switch to Student View'}
-                        </h2>
+                        <h2 className="display-sm" style={{ marginBottom: '0.5rem' }}>🔒 Set Student PIN</h2>
                         <p className="text-muted text-sm" style={{ marginBottom: '1.5rem' }}>
-                            {pinModal.mode === 'set'
-                                ? 'Set a 4-digit PIN that your child will use to log into their profile.'
-                                : "Enter your child's 4-digit PIN to access their student view."}
+                            Set a 4-digit PIN that your child will use to log into their profile, and that you will use to open parent-only settings.
                         </p>
                         {pinError && <div className="alert alert-error" style={{ marginBottom: '1rem' }}>{pinError}</div>}
                         <input
@@ -271,7 +261,7 @@ export default function DashboardPage() {
                         />
                         <div className="flex gap-md">
                             <button className="btn btn-primary" style={{ flex: 1 }} onClick={handlePinAction} disabled={pinLoading}>
-                                {pinLoading ? '…' : pinModal.mode === 'set' ? 'Save PIN' : 'Confirm'}
+                                {pinLoading ? '…' : 'Save PIN'}
                             </button>
                             <button className="btn btn-ghost" onClick={() => setPinModal(null)}>Cancel</button>
                         </div>
@@ -282,7 +272,7 @@ export default function DashboardPage() {
     )
 }
 
-function StudentCard({ student, colors, onSetPin, onSwitch, onAnalytics }) {
+function StudentCard({ student, colors, onSetPin, onOpenStudent, onAnalytics }) {
     return (
         <div style={{
             borderRadius: 20,
@@ -318,13 +308,13 @@ function StudentCard({ student, colors, onSetPin, onSwitch, onAnalytics }) {
 
             {/* Action buttons */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                <button onClick={onSwitch} style={{
+                <button onClick={onOpenStudent} style={{
                     width: '100%', padding: '0.7rem', borderRadius: 12, border: 'none', cursor: 'pointer',
                     background: `linear-gradient(135deg, ${colors.accent}, ${colors.accent}cc)`,
                     color: '#fff', fontWeight: 700, fontSize: '0.88rem',
                     boxShadow: `0 4px 16px ${colors.accent}44`,
                     transition: 'all 0.2s ease',
-                }}>👤 Switch to Student Profile</button>
+                }}>👤 Open student dashboard</button>
 
                 <div style={{ display: 'flex', gap: '0.6rem' }}>
                     <button onClick={onSetPin} style={{

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useSearchParams, useNavigate, Link } from 'react-router-dom'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
+import { navigateAfterAuth } from '../utils/navigateAfterAuth'
 
 export default function VerifyEmailPage() {
     const [searchParams]      = useSearchParams()
@@ -25,8 +26,7 @@ export default function VerifyEmailPage() {
             .then(res => {
                 login(res.data.token)
                 setStatus('success')
-                // Redirect to dashboard after 2.5s
-                setTimeout(() => navigate('/dashboard'), 2500)
+                setTimeout(() => { navigateAfterAuth(navigate, res.data.token) }, 2500)
             })
             .catch(err => {
                 setStatus('error')

@@ -41,6 +41,7 @@ export function AuthProvider({ children }) {
     const logout = useCallback(() => {
         localStorage.removeItem('token')
         localStorage.removeItem('parentToken')          // clean up
+        sessionStorage.removeItem('parentDashboardUnlocked')
         setToken(null)
         setParentToken(null)
     }, [])

@@ -273,3 +273,32 @@ exports.studentLogin = async (req, res, next) => {
         })
     } catch (err) { next(err) }
 }
+
+// ── POST /api/auth/verify-student-pin  (parent JWT — confirm child PIN without switching session)
+exports.verifyStudentPinForParent = async (req, res, next) => {
+    try {
+        const errors = validationResult(req)
+        if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() })
+
+        const { studentId, pin } = req.body
+        const parentId = req.user.id
+
+        const result = await db.query(
+            `SELECT id, pin_hash FROM students WHERE id = $1 AND parent_id = $2`,
+            [studentId, parentId]
+        )
+        if (result.rows.length === 0) {
+            return res.status(404).json({ message: 'Student not found' })
+        }
+
+        const student = result.rows[0]
+        if (!student.pin_hash) {
+            return res.status(400).json({ message: 'PIN not set for this student.' })
+        }
+
+        const valid = await bcrypt.compare(String(pin), student.pin_hash)
+        if (!valid) return res.status(401).json({ message: 'Incorrect PIN' })
+
+        return res.json({ ok: true })
+    } catch (err) { next(err) }
+}

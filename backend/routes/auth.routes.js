@@ -3,6 +3,8 @@ const express    = require('express')
 const router     = express.Router()
 const controller = require('../controllers/auth.controller')
 const { body }   = require('express-validator')
+const authenticate = require('../middleware/auth')
+const requireRole = require('../middleware/rbac')
 
 const passwordRules = body('password')
     .isLength({ min: 8 }).withMessage('Password must be at least 8 characters')
@@ -48,6 +50,15 @@ router.post('/student-login',
     body('studentId').isInt({ min: 1 }),
     body('pin').isLength({ min: 4, max: 4 }).isNumeric(),
     controller.studentLogin
+)
+
+// POST /api/auth/verify-student-pin — parent stays logged in; unlocks parent-only UI for this session
+router.post('/verify-student-pin',
+    authenticate,
+    requireRole('parent'),
+    body('studentId').isInt({ min: 1 }),
+    body('pin').isLength({ min: 4, max: 4 }).isNumeric(),
+    controller.verifyStudentPinForParent
 )
 
 module.exports = router

@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import ProtectedRoute from './components/ProtectedRoute'
+import ParentPinGate from './components/ParentPinGate'
 
 // Pages
 import LoginPage          from './pages/LoginPage'
@@ -31,17 +32,23 @@ export default function App() {
           {/* ── Parent-only ── */}
           <Route path="/dashboard" element={
             <ProtectedRoute allowedRoles={['parent']}>
-              <DashboardPage />
+              <ParentPinGate>
+                <DashboardPage />
+              </ParentPinGate>
             </ProtectedRoute>
           } />
           <Route path="/analytics/:studentId" element={
             <ProtectedRoute allowedRoles={['parent']}>
-              <AnalyticsPage />
+              <ParentPinGate>
+                <AnalyticsPage />
+              </ParentPinGate>
             </ProtectedRoute>
           } />
           <Route path="/subscription" element={
             <ProtectedRoute allowedRoles={['parent']}>
-              <SubscriptionPage />
+              <ParentPinGate>
+                <SubscriptionPage />
+              </ParentPinGate>
             </ProtectedRoute>
           } />
 

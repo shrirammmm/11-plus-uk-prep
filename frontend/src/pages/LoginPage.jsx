@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
+import { navigateAfterAuth } from '../utils/navigateAfterAuth'
 
 const FLOATERS = [
     { emoji: '📖', x: 6,  y: 12, size: 2.2, delay: 0,   dur: 6.2 },
@@ -38,7 +39,7 @@ export default function LoginPage() {
         try {
             const res = await api.post('/api/auth/login', form)
             login(res.data.token)
-            navigate('/dashboard')
+            await navigateAfterAuth(navigate, res.data.token)
         } catch (err) {
             const data = err.response?.data
             if (data?.requiresVerification) {
