@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useSearchParams, useNavigate, Link } from 'react-router-dom'
 import api from '../api/api'
+import { DashboardBackdrop } from '../components/DashboardShell'
 
 export default function ResetPasswordPage() {
     const [searchParams] = useSearchParams()
@@ -16,7 +17,8 @@ export default function ResetPasswordPage() {
 
     if (!token) {
         return (
-            <div className="auth-page">
+            <div className="auth-page" style={{ position: 'relative' }}>
+                <DashboardBackdrop />
                 <div className="auth-card" style={{ textAlign: 'center', position: 'relative', zIndex: 1 }}>
                     <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>😕</div>
                     <h2 className="display-sm" style={{ marginBottom: '0.5rem' }}>Invalid Link</h2>
@@ -49,7 +51,8 @@ export default function ResetPasswordPage() {
     }
 
     return (
-        <div className="auth-page">
+        <div className="auth-page" style={{ position: 'relative' }}>
+            <DashboardBackdrop />
             <div className="orb orb-violet" />
             <div className="orb orb-teal"   />
 

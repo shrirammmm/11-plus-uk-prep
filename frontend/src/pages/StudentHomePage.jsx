@@ -10,7 +10,7 @@ import {
 } from '../components/Gamification'
 import HistoryTab from '../components/HistoryTab'
 import LeaderboardTab from '../components/LeaderboardTab'
-import StudentBackground from '../components/StudentBackground'
+import { DashboardBackdrop, DashboardHero } from '../components/DashboardShell'
 
 const SUBJECT_META = {
     'English':              { emoji: '📖', color: '#7c3aed', desc: 'Comprehension, grammar & vocabulary' },
@@ -168,12 +168,16 @@ export default function StudentHomePage() {
 
     return (
         <div className="page-bg">
-            <StudentBackground />
+            <DashboardBackdrop />
             <LevelUpModal level={levelUpVal} onClose={() => setLevelUpVal(null)} />
             <AchievementToast badge={toastBadge} onDismiss={() => setToastBadge(null)} />
             <Navbar />
 
             <div className="container section" style={{ position: 'relative', zIndex: 1, maxWidth: 1200 }}>
+                <DashboardHero
+                    title="Your practice hub 🚀"
+                    subtitle="Pick a subject, run timed drills, and track XP and badges — styled like your parent dashboard."
+                />
                 <div className="card" style={{ marginBottom: '1.5rem', padding: '1.5rem' }}>
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: '1.25rem', flexWrap: 'wrap', marginBottom: '1.25rem' }}>
                         <div style={{ position: 'relative', flexShrink: 0 }}>
@@ -188,6 +192,9 @@ export default function StudentHomePage() {
                             <MiniStat icon="📝" label="Sessions" value={totalSessions} />
                             <MiniStat icon="🎯" label="Accuracy" value={`${Math.round(avgAccuracy)}%`} />
                             <MiniStat icon="🏅" label="Badges"   value={earnedBadges.length} />
+                            <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate(`/mindmap/${studentId}`)}>
+                                🗺️ My learning map
+                            </button>
                             {parentToken && (
                                 <button className="btn btn-ghost btn-sm" onClick={() => { switchToParent(); navigate('/dashboard') }}>← Parent</button>
                             )}

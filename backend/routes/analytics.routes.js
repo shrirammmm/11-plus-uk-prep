@@ -12,4 +12,7 @@ router.get('/student/:studentId', ...analyticsAccess, controller.getStudentAnaly
 // GET /api/analytics/leaderboard
 router.get('/leaderboard', ...analyticsAccess, controller.getLeaderboard)
 
+// GET /api/analytics/mindmap/:studentId
+router.get('/mindmap/:studentId', ...analyticsAccess, controller.getMindmapData)
+
 module.exports = router

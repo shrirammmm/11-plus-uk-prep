@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../api/api'
+import { DashboardBackdrop } from '../components/DashboardShell'
 
 const FLOATERS = [
     { emoji: '📖', x: 6,  y: 12, size: 2.0, delay: 0,   dur: 6.2 },
@@ -73,7 +74,8 @@ export default function RegisterPage() {
     // ── Pending verification screen ──────────────────────────────────────────
     if (pendingEmail) {
         return (
-            <div className="auth-page" style={{ overflow: 'hidden' }}>
+            <div className="auth-page" style={{ overflow: 'hidden', position: 'relative' }}>
+                <DashboardBackdrop />
                 <div className="orb orb-teal"   style={{ opacity: 0.2 }} />
                 <div className="orb orb-violet" style={{ opacity: 0.15 }} />
 
@@ -182,7 +184,8 @@ export default function RegisterPage() {
 
     // ── Registration form ────────────────────────────────────────────────────
     return (
-        <div className="auth-page" style={{ overflow: 'hidden' }}>
+        <div className="auth-page" style={{ overflow: 'hidden', position: 'relative' }}>
+            <DashboardBackdrop />
             <div className="orb orb-violet" />
             <div className="orb orb-teal"   />
             <div className="orb orb-amber"  />

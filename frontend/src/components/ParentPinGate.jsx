@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import LoadingSpinner from './LoadingSpinner'
+import { DashboardBackdrop } from './DashboardShell'
 
 const PARENT_UNLOCK_KEY = 'parentDashboardUnlocked'
 
@@ -71,8 +72,11 @@ export default function ParentPinGate({ children }) {
     if (user?.role !== 'parent') return children
     if (status === 'loading') {
         return (
-            <div className="page-bg" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <LoadingSpinner />
+            <div className="page-bg" style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative' }}>
+                <DashboardBackdrop />
+                <div style={{ position: 'relative', zIndex: 1 }}>
+                    <LoadingSpinner />
+                </div>
             </div>
         )
     }
@@ -81,8 +85,9 @@ export default function ParentPinGate({ children }) {
     const withPin = students.filter((s) => s.has_pin)
 
     return (
-        <div className="page-bg">
-            <div className="container section" style={{ maxWidth: 440, margin: '0 auto', paddingTop: '3rem' }}>
+        <div className="page-bg" style={{ position: 'relative' }}>
+            <DashboardBackdrop />
+            <div className="container section" style={{ maxWidth: 440, margin: '0 auto', paddingTop: '3rem', position: 'relative', zIndex: 1 }}>
                 <div className="card" style={{ padding: '2rem' }}>
                     <h1 className="display-sm" style={{ marginBottom: '0.5rem' }}>🔒 Parent area</h1>
                     <p className="text-muted text-sm" style={{ marginBottom: '1.5rem' }}>

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import api from '../api/api'
 import Navbar from '../components/Navbar'
 import LoadingSpinner from '../components/LoadingSpinner'
+import { DashboardBackdrop, DashboardHero } from '../components/DashboardShell'
 
 const FEATURES = [
     { label: 'Unlimited practice sessions', free: false, premium: true },
@@ -48,17 +49,15 @@ export default function SubscriptionPage() {
 
     return (
         <div className="page-bg">
-            <div className="orb orb-amber" style={{ opacity: 0.35, top: '-4rem', right: '-6rem' }} />
-            <div className="orb orb-violet" style={{ opacity: 0.25, bottom: '6rem', left: '-8rem' }} />
+            <DashboardBackdrop />
             <Navbar />
 
             <div className="container section" style={{ position: 'relative', zIndex: 1, maxWidth: 860 }}>
-                <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
-                    <h1 className="display-md">Choose Your Plan</h1>
-                    <p className="text-muted" style={{ marginTop: '0.5rem' }}>
-                        Unlock the full 11+ preparation experience for your child
-                    </p>
-                </div>
+                <DashboardHero
+                    title="Choose your plan 💳"
+                    subtitle="Unlock the full 11+ preparation experience for your child — same polished layout as the parent dashboard."
+                    right={false}
+                />
 
                 {error && <div className="alert alert-error" style={{ marginBottom: '1.5rem' }}>{error}</div>}
                 {loading && <LoadingSpinner />}

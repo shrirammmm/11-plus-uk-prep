@@ -131,3 +131,121 @@ exports.getLeaderboard = async (req, res, next) => {
         next(err)
     }
 }
+
+// ── GET /api/analytics/mindmap/:studentId ───────────────────────────────────
+exports.getMindmapData = async (req, res, next) => {
+    try {
+        const studentId = parseInt(req.params.studentId, 10)
+        if (Number.isNaN(studentId)) {
+            return res.status(400).json({ error: 'Invalid student id' })
+        }
+
+        const { role, id: userId, studentId: tokenStudentId } = req.user
+
+        if (role === 'student' && Number(tokenStudentId) !== studentId) {
+            return res.status(403).json({ error: 'Forbidden' })
+        }
+        if (role === 'parent') {
+            const own = await db.query(
+                `SELECT 1 FROM students WHERE id = $1 AND parent_id = $2`,
+                [studentId, userId]
+            )
+            if (own.rows.length === 0) {
+                return res.status(403).json({ error: 'Forbidden' })
+            }
+        }
+
+        const { rows } = await db.query(
+            `SELECT
+                sub.id            AS subject_id,
+                sub.name          AS subject_name,
+                t.id              AS topic_id,
+                t.name            AS topic_name,
+                st.id             AS subtopic_id,
+                st.name           AS subtopic_name,
+
+                COUNT(DISTINCT ps.id)                          AS sessions_count,
+                ROUND(
+                    100.0 * SUM(CASE WHEN ua.is_correct THEN 1 ELSE 0 END)
+                    / NULLIF(COUNT(ua.id), 0)
+                , 0)                                          AS accuracy,
+                COALESCE(SUM(COALESCE(ua.time_taken_seconds, 0)), 0) AS total_seconds
+
+             FROM subjects sub
+             JOIN topics t       ON t.subject_id  = sub.id
+             JOIN subtopics st   ON st.topic_id   = t.id
+             LEFT JOIN questions q
+                ON q.subtopic_id = st.id AND q.is_active = TRUE
+             LEFT JOIN session_questions sq ON sq.question_id = q.id
+             LEFT JOIN practice_sessions ps
+                ON ps.id = sq.session_id AND ps.student_id = $1 AND ps.status = 'completed'
+             LEFT JOIN user_answers ua
+                ON ua.session_id = ps.id AND ua.question_id = q.id
+
+             GROUP BY sub.id, sub.name, t.id, t.name, st.id, st.name
+             ORDER BY sub.id, t.id, st.id`,
+            [studentId]
+        )
+
+        const map = {}
+        for (const row of rows) {
+            if (!map[row.subject_id]) {
+                map[row.subject_id] = {
+                    id: row.subject_id, name: row.subject_name, topics: {},
+                }
+            }
+            const subj = map[row.subject_id]
+            if (!subj.topics[row.topic_id]) {
+                subj.topics[row.topic_id] = {
+                    id: row.topic_id, name: row.topic_name, subtopics: [],
+                }
+            }
+            subj.topics[row.topic_id].subtopics.push({
+                id:            row.subtopic_id,
+                name:          row.subtopic_name,
+                sessions:      parseInt(row.sessions_count, 10) || 0,
+                accuracy:      row.accuracy !== null ? parseInt(row.accuracy, 10) : null,
+                total_seconds: parseInt(row.total_seconds, 10) || 0,
+            })
+        }
+
+        const subjects = Object.values(map).map(subj => {
+            const topics = Object.values(subj.topics).map(topic => {
+                const attempted = topic.subtopics.filter(s => s.sessions > 0)
+                const avgAcc = attempted.length
+                    ? Math.round(attempted.reduce((a, s) => a + (s.accuracy || 0), 0) / attempted.length)
+                    : null
+                return {
+                    ...topic,
+                    subtopics: topic.subtopics,
+                    attempted_subtopics: attempted.length,
+                    total_subtopics: topic.subtopics.length,
+                    avg_accuracy: avgAcc,
+                    total_seconds: topic.subtopics.reduce((a, s) => a + s.total_seconds, 0),
+                }
+            })
+
+            const attemptedTopics = topics.filter(t => t.attempted_subtopics > 0)
+            const subjAcc = attemptedTopics.length
+                ? Math.round(attemptedTopics.reduce((a, t) => a + (t.avg_accuracy || 0), 0) / attemptedTopics.length)
+                : null
+
+            return {
+                id: subj.id,
+                name: subj.name,
+                topics,
+                attempted_topics: attemptedTopics.length,
+                total_topics: topics.length,
+                avg_accuracy: subjAcc,
+            }
+        })
+
+        const totalSubs = subjects.reduce((a, s) => a + s.topics.reduce((b, t) => b + t.total_subtopics, 0), 0)
+        const doneSubs = subjects.reduce((a, s) => a + s.topics.reduce((b, t) => b + t.attempted_subtopics, 0), 0)
+        const overall = totalSubs ? Math.round((doneSubs / totalSubs) * 100) : 0
+
+        return res.json({ overall, subjects })
+    } catch (err) {
+        next(err)
+    }
+}

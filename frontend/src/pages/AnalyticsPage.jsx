@@ -1,27 +1,31 @@
 import { useState, useEffect } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
     RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
     BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid,
-    LineChart, Line, ResponsiveContainer, Legend,
+    ResponsiveContainer,
 } from 'recharts'
 import api from '../api/api'
 import Navbar from '../components/Navbar'
 import LoadingSpinner from '../components/LoadingSpinner'
-
-// Subject colour palette — matches StudentHomePage
-const SUBJECT_COLORS = {
-    'English':              { color: '#7c3aed', emoji: '📖' },
-    'Mathematics':          { color: '#14b8a6', emoji: '🔢' },
-    'Maths':                { color: '#14b8a6', emoji: '🔢' },
-    'Verbal Reasoning':     { color: '#f59e0b', emoji: '🧩' },
-    'Non-Verbal Reasoning': { color: '#06b6d4', emoji: '🔷' },
-}
+import { DashboardBackdrop, DashboardHero } from '../components/DashboardShell'
+import {
+    STATUS_COLOR, statusOf, lmPaletteAt, LM_SUBJECT_EMOJI,
+    ProgressRing, MiniBar, StatusBadge, LearningMapLegend,
+    lmStatBoxStyle, lmHeaderPillStyle, lmPanelStyle, lmCardStyle, LmFilterChip, lmBackBtnStyle,
+} from '../components/LearningMapUi'
 
 const ALL_SUBJECTS_KEY = 'All Subjects'
 
+const ANALYTICS_LEGEND = [
+    { color: '#639922', label: 'Strong (≥70%)' },
+    { color: '#BA7517', label: 'Developing' },
+    { color: '#888780', label: 'Needs focus' },
+]
+
 export default function AnalyticsPage() {
     const { studentId } = useParams()
+    const navigate = useNavigate()
     const [data, setData]       = useState(null)
     const [loading, setLoading] = useState(true)
     const [error, setError]     = useState('')
@@ -35,15 +39,19 @@ export default function AnalyticsPage() {
     }, [studentId])
 
     if (loading) return (
-        <div className="page-bg" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-            <LoadingSpinner />
+        <div className="page-bg" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', position: 'relative' }}>
+            <DashboardBackdrop />
+            <div style={{ position: 'relative', zIndex: 1 }}>
+                <LoadingSpinner />
+            </div>
         </div>
     )
 
     if (error) return (
         <div className="page-bg">
+            <DashboardBackdrop />
             <Navbar />
-            <div className="container section">
+            <div className="container section" style={{ position: 'relative', zIndex: 1 }}>
                 <div className="alert alert-error">{error}</div>
             </div>
         </div>
@@ -95,13 +103,14 @@ export default function AnalyticsPage() {
     const bestScore     = allScores.length > 0 ? Math.max(...allScores) : 0
 
     // Per-subject summary cards
-    const subjectSummary = subjectsWithData.map(subject => {
+    const subjectSummary = subjectsWithData.map((subject, idx) => {
         const topics  = allTopicStats.filter(t => t.subject === subject)
         const avgAcc  = topics.length > 0
             ? Math.round(topics.reduce((s, t) => s + t.accuracy, 0) / topics.length) : 0
-        const meta    = SUBJECT_COLORS[subject] || { color: '#7c3aed', emoji: '📚' }
+        const palette = lmPaletteAt(idx)
         const weakCount = topics.filter(t => t.accuracy < 60).length
-        return { subject, avgAcc, topicCount: topics.length, weakCount, ...meta }
+        const emoji = LM_SUBJECT_EMOJI[subject] || '📚'
+        return { subject, avgAcc, topicCount: topics.length, weakCount, palette, emoji }
     })
 
     // Weak topics (< 60%) in current filter
@@ -115,108 +124,136 @@ export default function AnalyticsPage() {
         .sort((a, b) => b.accuracy - a.accuracy)
 
     const activeColor = activeSubject === ALL_SUBJECTS_KEY
-        ? '#7c3aed'
-        : (SUBJECT_COLORS[activeSubject]?.color || '#7c3aed')
+        ? lmPaletteAt(0).bg
+        : (subjectSummary.find(s => s.subject === activeSubject)?.palette.bg || lmPaletteAt(0).bg)
 
     return (
         <div className="page-bg">
-            <div className="orb orb-violet" style={{ opacity: 0.4 }} />
+            <DashboardBackdrop />
             <Navbar />
 
-            <div className="container section" style={{ position: 'relative', zIndex: 1 }}>
-                <h1 className="display-md" style={{ marginBottom: '0.5rem' }}>📊 Performance Analytics</h1>
-                <p className="text-muted" style={{ marginBottom: '2rem' }}>
-                    A full breakdown of your practice history across all subjects.
-                </p>
+            <div className="container section" style={{ maxWidth: 960, margin: '0 auto', position: 'relative', zIndex: 1 }}>
 
-                {/* ── Top summary cards ── */}
-                <div className="grid-4" style={{ marginBottom: '2rem' }}>
+                <DashboardHero
+                    title="Performance analytics 📊"
+                    subtitle="Practice history and accuracy across subjects — same glass style as the parent dashboard."
+                    right={(
+                        <>
+                            <button type="button" onClick={() => navigate(-1)} style={lmBackBtnStyle}>←</button>
+                            <span style={lmHeaderPillStyle}>
+                                Avg score: {Math.round(avgScore)}%
+                            </span>
+                            <Link to={`/mindmap/${studentId}`} style={{ ...lmHeaderPillStyle, textDecoration: 'none', color: 'var(--clr-text-muted)' }}>
+                                🗺️ Learning map
+                            </Link>
+                        </>
+                    )}
+                />
+
+                <LearningMapLegend items={ANALYTICS_LEGEND} />
+
+                {/* Summary stat boxes */}
+                <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
                     {[
-                        { label: 'Sessions',       val: totalSessions,          icon: '📝' },
-                        { label: 'Avg Score',      val: `${Math.round(avgScore)}%`,  icon: '🎯' },
-                        { label: 'Best Score',     val: `${Math.round(bestScore)}%`, icon: '🏆' },
-                        { label: 'Topics Covered', val: allTopicStats.length,    icon: '📚' },
-                    ].map(c => (
-                        <div key={c.label} className="card text-center">
-                            <span style={{ fontSize: '2rem' }}>{c.icon}</span>
-                            <p className="display-sm" style={{ margin: '0.5rem 0' }}>{c.val}</p>
-                            <p className="text-muted text-sm">{c.label}</p>
+                        { label: 'Sessions', val: totalSessions },
+                        { label: 'Avg score', val: `${Math.round(avgScore)}%` },
+                        { label: 'Best score', val: `${Math.round(bestScore)}%` },
+                        { label: 'Topics', val: allTopicStats.length },
+                    ].map(({ label, val }) => (
+                        <div key={label} style={{ ...lmStatBoxStyle, minWidth: 100 }}>
+                            <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--clr-text)' }}>{val}</div>
+                            <div style={{ fontSize: 11, color: 'var(--clr-text-muted)', marginTop: 2 }}>{label}</div>
                         </div>
                     ))}
                 </div>
 
-                {/* ── Per-subject summary row ── */}
+                {/* Subject strip — mindmap-style cards */}
                 {subjectSummary.length > 0 && (
-                    <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
-                        gap: '1rem',
-                        marginBottom: '2rem',
-                    }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
                         {subjectSummary.map(s => (
-                            <div key={s.subject} className="glass" style={{
-                                borderRadius: 'var(--radius-md)', padding: '1rem',
-                                border: `1.5px solid ${activeSubject === s.subject ? s.color : 'rgba(255,255,255,0.06)'}`,
-                                cursor: 'pointer', transition: 'all 0.2s ease',
-                            }} onClick={() => setActiveSubject(
-                                activeSubject === s.subject ? ALL_SUBJECTS_KEY : s.subject
-                            )}>
-                                <div style={{ fontSize: '1.5rem', marginBottom: 6 }}>{s.emoji}</div>
-                                <p style={{ fontWeight: 700, fontSize: '0.85rem', marginBottom: 4, color: s.color }}>
+                            <div
+                                key={s.subject}
+                                role="button"
+                                tabIndex={0}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                        setActiveSubject(activeSubject === s.subject ? ALL_SUBJECTS_KEY : s.subject)
+                                    }
+                                }}
+                                onClick={() => setActiveSubject(
+                                    activeSubject === s.subject ? ALL_SUBJECTS_KEY : s.subject
+                                )}
+                                style={{
+                                    ...lmCardStyle,
+                                    display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px',
+                                    cursor: 'pointer', userSelect: 'none',
+                                    outline: activeSubject === s.subject ? `1.5px solid ${s.palette.border}` : 'none',
+                                    background: activeSubject === s.subject ? s.palette.light : 'var(--clr-surface)',
+                                }}
+                            >
+                                <div style={{
+                                    width: 36, height: 36, borderRadius: 8, flexShrink: 0,
+                                    background: s.palette.light, border: `0.5px solid ${s.palette.border}`,
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    fontSize: 18,
+                                }}>{s.emoji}</div>
+                                <span style={{ fontWeight: 500, fontSize: 14, flex: 1, color: 'var(--clr-text)' }}>
                                     {s.subject}
-                                </p>
-                                <p style={{ fontSize: '1.4rem', fontWeight: 800, color: s.color }}>
-                                    {s.avgAcc}%
-                                </p>
-                                <p className="text-xs text-muted">{s.topicCount} topics · {s.weakCount} weak</p>
-                                <div style={{ height: 4, borderRadius: 999, background: 'rgba(255,255,255,0.08)', marginTop: 8 }}>
-                                    <div style={{ height: '100%', width: `${s.avgAcc}%`, borderRadius: 999, background: s.color }} />
-                                </div>
+                                </span>
+                                <ProgressRing pct={s.avgAcc} color={s.palette.bg} />
+                                <span style={{ fontSize: 11, color: 'var(--clr-text-muted)', minWidth: 88, textAlign: 'right' }}>
+                                    {s.topicCount} topics · {s.weakCount} weak
+                                </span>
+                                <span style={{
+                                    fontSize: 14, color: 'var(--clr-text-muted)',
+                                    transform: activeSubject === s.subject ? 'rotate(90deg)' : 'none',
+                                    transition: 'transform 0.2s', display: 'inline-block',
+                                }}>›</span>
                             </div>
                         ))}
                     </div>
                 )}
 
-                {/* ── Subject filter tabs ── */}
-                <div className="flex gap-sm" style={{ flexWrap: 'wrap', marginBottom: '1.5rem' }}>
-                    <button
-                        className={`btn btn-sm ${activeSubject === ALL_SUBJECTS_KEY ? 'btn-primary' : 'btn-ghost'}`}
+                {/* Filter chips */}
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20, alignItems: 'center' }}>
+                    <span style={{ fontSize: 11, color: 'var(--clr-text-muted)', marginRight: 4 }}>Filter</span>
+                    <LmFilterChip
+                        active={activeSubject === ALL_SUBJECTS_KEY}
                         onClick={() => setActiveSubject(ALL_SUBJECTS_KEY)}
+                        accentBorder={lmPaletteAt(0).border}
+                        accentLight={lmPaletteAt(0).light}
                     >
-                        🌐 All Subjects
-                    </button>
-                    {subjectsWithData.map(subject => {
-                        const meta = SUBJECT_COLORS[subject] || { emoji: '📚', color: '#7c3aed' }
-                        return (
-                            <button
-                                key={subject}
-                                className={`btn btn-sm ${activeSubject === subject ? 'btn-primary' : 'btn-ghost'}`}
-                                style={activeSubject === subject ? { background: meta.color, borderColor: meta.color } : {}}
-                                onClick={() => setActiveSubject(subject)}
-                            >
-                                {meta.emoji} {subject}
-                            </button>
-                        )
-                    })}
+                        All subjects
+                    </LmFilterChip>
+                    {subjectSummary.map(s => (
+                        <LmFilterChip
+                            key={s.subject}
+                            active={activeSubject === s.subject}
+                            onClick={() => setActiveSubject(activeSubject === s.subject ? ALL_SUBJECTS_KEY : s.subject)}
+                            accentBorder={s.palette.border}
+                            accentLight={s.palette.light}
+                        >
+                            {s.emoji} {s.subject}
+                        </LmFilterChip>
+                    ))}
                 </div>
 
-                {/* ── Charts row ── */}
-                <div className="grid-2" style={{ marginBottom: '2rem' }}>
-                    {/* Radar / Topic Accuracy */}
-                    <div className="card">
-                        <h2 className="display-sm" style={{ marginBottom: '0.25rem' }}>Topic Accuracy</h2>
-                        <p className="text-muted text-xs" style={{ marginBottom: '1rem' }}>
+                {/* Charts */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 12, marginBottom: 20 }}>
+                    <div style={lmPanelStyle}>
+                        <h2 style={{ fontWeight: 500, fontSize: 15, margin: '0 0 4px', color: 'var(--clr-text)' }}>Topic accuracy</h2>
+                        <p style={{ fontSize: 11, color: 'var(--clr-text-muted)', marginBottom: 12 }}>
                             {activeSubject === ALL_SUBJECTS_KEY ? 'All subjects' : activeSubject}
                         </p>
                         {radarData.length > 0 ? (
                             <ResponsiveContainer width="100%" height={280}>
                                 <RadarChart data={radarData}>
-                                    <PolarGrid stroke="rgba(255,255,255,0.1)" />
+                                    <PolarGrid stroke="var(--clr-border, rgba(128,128,128,0.2))" />
                                     <PolarAngleAxis
                                         dataKey="topic"
-                                        tick={{ fill: '#9ca3af', fontSize: radarData.length > 8 ? 9 : 11 }}
+                                        tick={{ fill: 'var(--clr-text-muted)', fontSize: radarData.length > 8 ? 9 : 11 }}
                                     />
-                                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: '#6b7280', fontSize: 10 }} />
+                                    <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: 'var(--clr-text-muted)', fontSize: 10 }} />
                                     <Radar
                                         name="Accuracy" dataKey="accuracy"
                                         stroke={activeColor} fill={activeColor} fillOpacity={0.35}
@@ -224,98 +261,94 @@ export default function AnalyticsPage() {
                                 </RadarChart>
                             </ResponsiveContainer>
                         ) : (
-                            <p className="text-muted text-sm">No data yet — complete some sessions first.</p>
+                            <p style={{ fontSize: 12, color: 'var(--clr-text-muted)' }}>No topic data yet — complete some sessions first.</p>
                         )}
                     </div>
 
-                    {/* Session score history */}
-                    <div className="card">
-                        <h2 className="display-sm" style={{ marginBottom: '1rem' }}>Session Scores</h2>
+                    <div style={lmPanelStyle}>
+                        <h2 style={{ fontWeight: 500, fontSize: 15, margin: '0 0 12px', color: 'var(--clr-text)' }}>Session scores</h2>
                         {sessionData.length > 0 ? (
                             <ResponsiveContainer width="100%" height={280}>
                                 <BarChart data={sessionData}>
-                                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" />
-                                    <XAxis dataKey="date"  tick={{ fill: '#9ca3af', fontSize: 11 }} />
-                                    <YAxis domain={[0, 100]} unit="%" tick={{ fill: '#9ca3af', fontSize: 11 }} />
+                                    <CartesianGrid strokeDasharray="3 3" stroke="var(--clr-border, rgba(128,128,128,0.15))" />
+                                    <XAxis dataKey="date" tick={{ fill: 'var(--clr-text-muted)', fontSize: 11 }} />
+                                    <YAxis domain={[0, 100]} unit="%" tick={{ fill: 'var(--clr-text-muted)', fontSize: 11 }} />
                                     <Tooltip
-                                        contentStyle={{ background: '#1a1340', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }}
-                                        labelStyle={{ color: '#f1f0ff' }}
-                                        itemStyle={{ color: '#a78bfa' }}
+                                        contentStyle={{
+                                            background: 'var(--clr-surface)', border: '0.5px solid var(--clr-border)',
+                                            borderRadius: 10, fontSize: 12,
+                                        }}
                                         formatter={(val, _, props) => [`${val}%`, props.payload?.subject || 'Score']}
                                     />
                                     <Bar dataKey="score" fill={activeColor} radius={[4, 4, 0, 0]} />
                                 </BarChart>
                             </ResponsiveContainer>
                         ) : (
-                            <p className="text-muted text-sm">No sessions yet.</p>
+                            <p style={{ fontSize: 12, color: 'var(--clr-text-muted)' }}>No sessions yet.</p>
                         )}
                     </div>
                 </div>
 
-                {/* ── Topic breakdown table ── */}
+                {/* Topic breakdown */}
                 {filteredTopics.length > 0 && (
-                    <div className="card" style={{ marginBottom: '2rem' }}>
-                        <h2 className="display-sm" style={{ marginBottom: '1rem' }}>
-                            📋 Topic Breakdown
+                    <div style={{ ...lmPanelStyle, marginBottom: 20 }}>
+                        <h2 style={{ fontWeight: 500, fontSize: 15, margin: '0 0 12px', color: 'var(--clr-text)' }}>
+                            Topic breakdown
                             {activeSubject !== ALL_SUBJECTS_KEY && (
                                 <span style={{
-                                    marginLeft: '0.75rem', fontSize: '0.75rem', fontWeight: 600,
-                                    padding: '2px 10px', borderRadius: 12,
-                                    background: `${activeColor}22`, color: activeColor,
-                                    border: `1px solid ${activeColor}55`,
+                                    marginLeft: 8, fontSize: 11, fontWeight: 500,
+                                    padding: '2px 10px', borderRadius: 10,
+                                    background: 'var(--clr-surface-2)', color: 'var(--clr-text-muted)',
+                                    border: '0.5px solid var(--clr-border)',
                                 }}>
                                     {activeSubject}
                                 </span>
                             )}
                         </h2>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {filteredTopics
                                 .sort((a, b) => a.accuracy - b.accuracy)
                                 .map(t => {
-                                    const color = t.accuracy >= 70 ? 'var(--clr-teal)'
-                                                : t.accuracy >= 40 ? 'var(--clr-amber)'
-                                                : '#ef4444'
-                                    const subjectMeta = SUBJECT_COLORS[t.subject] || { emoji: '📚' }
+                                    const st = statusOf(t.total_attempted, t.accuracy)
+                                    const barColor = t.accuracy >= 70 ? '#639922' : t.accuracy >= 40 ? '#BA7517' : STATUS_COLOR.todo
+                                    const subjIdx = subjectsWithData.indexOf(t.subject)
+                                    const pal = lmPaletteAt(subjIdx >= 0 ? subjIdx : 0)
                                     return (
-                                        <div key={t.topic} style={{
-                                            display: 'grid',
-                                            gridTemplateColumns: '1fr auto auto',
-                                            alignItems: 'center',
-                                            gap: '1rem',
-                                            padding: '0.75rem 1rem',
-                                            borderRadius: 'var(--radius-sm)',
-                                            background: 'rgba(255,255,255,0.03)',
-                                        }}>
-                                            <div>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                                                    <span style={{ fontWeight: 600, fontSize: '0.9rem' }}>{t.topic}</span>
-                                                    {activeSubject === ALL_SUBJECTS_KEY && (
-                                                        <span style={{
-                                                            fontSize: '0.65rem', padding: '1px 7px', borderRadius: 10,
-                                                            background: `${SUBJECT_COLORS[t.subject]?.color || '#7c3aed'}22`,
-                                                            color: SUBJECT_COLORS[t.subject]?.color || '#7c3aed',
-                                                            border: `1px solid ${SUBJECT_COLORS[t.subject]?.color || '#7c3aed'}44`,
-                                                        }}>
-                                                            {subjectMeta.emoji} {t.subject}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div style={{ height: 5, borderRadius: 999, background: 'rgba(255,255,255,0.08)' }}>
-                                                    <div style={{
-                                                        height: '100%', width: `${t.accuracy}%`,
-                                                        borderRadius: 999, background: color,
-                                                    }} />
-                                                </div>
+                                        <div
+                                            key={`${t.subject}-${t.topic}`}
+                                            style={{
+                                                borderRadius: 8,
+                                                padding: '10px 12px',
+                                                border: '0.5px solid var(--clr-border, rgba(128,128,128,0.2))',
+                                                background: 'var(--clr-surface-2, rgba(128,128,128,0.04))',
+                                            }}
+                                        >
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                                                <span style={{
+                                                    width: 8, height: 8, borderRadius: '50%',
+                                                    background: STATUS_COLOR[st], flexShrink: 0,
+                                                }} />
+                                                <span style={{ fontSize: 13, fontWeight: 500, flex: 1, color: 'var(--clr-text)' }}>
+                                                    {t.topic}
+                                                </span>
+                                                <StatusBadge sessions={t.total_attempted} accuracy={t.accuracy} />
+                                                {activeSubject === ALL_SUBJECTS_KEY && (
+                                                    <span style={{
+                                                        fontSize: 10, padding: '2px 8px', borderRadius: 8,
+                                                        background: pal.light, color: pal.bg, fontWeight: 500,
+                                                        border: `0.5px solid ${pal.border}`,
+                                                    }}>
+                                                        {LM_SUBJECT_EMOJI[t.subject] || '📚'} {t.subject}
+                                                    </span>
+                                                )}
+                                                <span style={{ fontSize: 12, fontWeight: 500, color: 'var(--clr-text-muted)', minWidth: 40, textAlign: 'right' }}>
+                                                    {t.accuracy}%
+                                                </span>
                                             </div>
-                                            <span className="text-xs text-muted">
-                                                {t.total_correct}/{t.total_attempted}
-                                            </span>
-                                            <span style={{
-                                                fontWeight: 800, fontSize: '0.95rem',
-                                                color, minWidth: 42, textAlign: 'right',
-                                            }}>
-                                                {t.accuracy}%
-                                            </span>
+                                            <MiniBar pct={t.accuracy} color={barColor} />
+                                            <div style={{ fontSize: 10, color: 'var(--clr-text-muted)', marginTop: 4 }}>
+                                                {t.total_correct}/{t.total_attempted} attempts
+                                            </div>
                                         </div>
                                     )
                                 })}
@@ -323,88 +356,75 @@ export default function AnalyticsPage() {
                     </div>
                 )}
 
-                {/* ── Needs Improvement ── */}
                 {weakTopics.length > 0 && (
-                    <div className="card" style={{ marginBottom: '2rem' }}>
-                        <h2 className="display-sm" style={{ marginBottom: '1rem' }}>⚠️ Needs Improvement</h2>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                            {weakTopics.map(t => (
-                                <div key={t.topic} style={{
-                                    display: 'flex', alignItems: 'center', gap: '1rem',
-                                    padding: '0.75rem 1rem', borderRadius: 'var(--radius-sm)',
-                                    background: 'rgba(239,68,68,0.06)',
-                                    border: '1px solid rgba(239,68,68,0.15)',
-                                }}>
-                                    <span style={{ flex: 1, fontWeight: 500, fontSize: '0.9rem' }}>
-                                        {t.topic}
-                                    </span>
-                                    {activeSubject === ALL_SUBJECTS_KEY && (
-                                        <span style={{
-                                            fontSize: '0.65rem', padding: '1px 7px', borderRadius: 10,
-                                            background: `${SUBJECT_COLORS[t.subject]?.color || '#7c3aed'}22`,
-                                            color: SUBJECT_COLORS[t.subject]?.color || '#7c3aed',
-                                        }}>
-                                            {t.subject}
-                                        </span>
-                                    )}
-                                    <span style={{
-                                        fontWeight: 700, fontSize: '0.85rem',
-                                        padding: '3px 10px', borderRadius: 10,
-                                        background: 'rgba(239,68,68,0.15)', color: '#ef4444',
-                                        border: '1px solid rgba(239,68,68,0.3)',
-                                    }}>
-                                        {t.accuracy}%
-                                    </span>
-                                </div>
-                            ))}
+                    <div style={{ ...lmPanelStyle, marginBottom: 20 }}>
+                        <h2 style={{ fontWeight: 500, fontSize: 15, margin: '0 0 12px', color: 'var(--clr-text)' }}>Needs improvement</h2>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            {weakTopics.map(t => {
+                                const pal = lmPaletteAt(Math.max(0, subjectsWithData.indexOf(t.subject)))
+                                return (
+                                    <div
+                                        key={`weak-${t.subject}-${t.topic}`}
+                                        style={{
+                                            display: 'flex', alignItems: 'center', gap: 10,
+                                            padding: '8px 10px', borderRadius: 8,
+                                            border: '0.5px solid rgba(153,60,29,0.25)',
+                                            background: 'rgba(153,60,29,0.06)',
+                                        }}
+                                    >
+                                        <span style={{ flex: 1, fontSize: 12, fontWeight: 500, color: 'var(--clr-text)' }}>{t.topic}</span>
+                                        {activeSubject === ALL_SUBJECTS_KEY && (
+                                            <span style={{
+                                                fontSize: 10, padding: '2px 8px', borderRadius: 8,
+                                                background: pal.light, color: pal.bg,
+                                            }}>{t.subject}</span>
+                                        )}
+                                        <span style={{ fontSize: 12, fontWeight: 600, color: '#993C1D' }}>{t.accuracy}%</span>
+                                    </div>
+                                )
+                            })}
                         </div>
                     </div>
                 )}
 
-                {/* ── Strengths ── */}
                 {strongTopics.length > 0 && (
-                    <div className="card">
-                        <h2 className="display-sm" style={{ marginBottom: '1rem' }}>🌟 Your Strengths</h2>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                            {strongTopics.map(t => (
-                                <div key={t.topic} style={{
-                                    display: 'flex', alignItems: 'center', gap: '1rem',
-                                    padding: '0.75rem 1rem', borderRadius: 'var(--radius-sm)',
-                                    background: 'rgba(20,184,166,0.06)',
-                                    border: '1px solid rgba(20,184,166,0.15)',
-                                }}>
-                                    <span style={{ flex: 1, fontWeight: 500, fontSize: '0.9rem' }}>
-                                        {t.topic}
-                                    </span>
-                                    {activeSubject === ALL_SUBJECTS_KEY && (
-                                        <span style={{
-                                            fontSize: '0.65rem', padding: '1px 7px', borderRadius: 10,
-                                            background: `${SUBJECT_COLORS[t.subject]?.color || '#14b8a6'}22`,
-                                            color: SUBJECT_COLORS[t.subject]?.color || '#14b8a6',
-                                        }}>
-                                            {t.subject}
-                                        </span>
-                                    )}
-                                    <span style={{
-                                        fontWeight: 700, fontSize: '0.85rem',
-                                        padding: '3px 10px', borderRadius: 10,
-                                        background: 'rgba(20,184,166,0.15)', color: 'var(--clr-teal)',
-                                        border: '1px solid rgba(20,184,166,0.3)',
-                                    }}>
-                                        {t.accuracy}%
-                                    </span>
-                                </div>
-                            ))}
+                    <div style={lmPanelStyle}>
+                        <h2 style={{ fontWeight: 500, fontSize: 15, margin: '0 0 12px', color: 'var(--clr-text)' }}>Strengths</h2>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                            {strongTopics.map(t => {
+                                const pal = lmPaletteAt(Math.max(0, subjectsWithData.indexOf(t.subject)))
+                                return (
+                                    <div
+                                        key={`strong-${t.subject}-${t.topic}`}
+                                        style={{
+                                            display: 'flex', alignItems: 'center', gap: 10,
+                                            padding: '8px 10px', borderRadius: 8,
+                                            border: '0.5px solid rgba(15,110,86,0.3)',
+                                            background: 'rgba(15,110,86,0.08)',
+                                        }}
+                                    >
+                                        <span style={{ flex: 1, fontSize: 12, fontWeight: 500, color: 'var(--clr-text)' }}>{t.topic}</span>
+                                        {activeSubject === ALL_SUBJECTS_KEY && (
+                                            <span style={{
+                                                fontSize: 10, padding: '2px 8px', borderRadius: 8,
+                                                background: pal.light, color: pal.bg,
+                                            }}>{t.subject}</span>
+                                        )}
+                                        <span style={{ fontSize: 12, fontWeight: 600, color: '#0F6E56' }}>{t.accuracy}%</span>
+                                    </div>
+                                )
+                            })}
                         </div>
                     </div>
                 )}
 
-                {/* Empty state */}
                 {allTopicStats.length === 0 && !loading && (
-                    <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
-                        <p style={{ fontSize: '3rem', marginBottom: '1rem' }}>📭</p>
-                        <h3 style={{ marginBottom: '0.5rem' }}>No data yet</h3>
-                        <p className="text-muted text-sm">Complete some practice sessions to see your analytics here.</p>
+                    <div style={{ ...lmPanelStyle, textAlign: 'center', padding: '2.5rem 1rem' }}>
+                        <p style={{ fontSize: '2rem', marginBottom: 12 }}>📭</p>
+                        <h3 style={{ fontSize: 16, fontWeight: 500, margin: '0 0 8px', color: 'var(--clr-text)' }}>No data yet</h3>
+                        <p style={{ fontSize: 12, color: 'var(--clr-text-muted)', margin: 0 }}>
+                            Complete practice sessions to see analytics here.
+                        </p>
                     </div>
                 )}
             </div>

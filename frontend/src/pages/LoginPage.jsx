@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import { navigateAfterAuth } from '../utils/navigateAfterAuth'
+import { DashboardBackdrop } from '../components/DashboardShell'
 
 const FLOATERS = [
     { emoji: '📖', x: 6,  y: 12, size: 2.2, delay: 0,   dur: 6.2 },
@@ -61,7 +62,8 @@ export default function LoginPage() {
     }
 
     return (
-        <div className="auth-page" style={{ overflow: 'hidden' }}>
+        <div className="auth-page" style={{ overflow: 'hidden', position: 'relative' }}>
+            <DashboardBackdrop />
             <div className="orb orb-violet" /><div className="orb orb-teal" /><div className="orb orb-amber" />
             {FLOATERS.map((f, i) => (
                 <div key={i} style={{ position: 'absolute', left: `${f.x}%`, top: `${f.y}%`, fontSize: `${f.size}rem`, animation: `loginFloat ${f.dur}s ease-in-out ${f.delay}s infinite`, opacity: 0.22, pointerEvents: 'none', userSelect: 'none', zIndex: 0 }}>{f.emoji}</div>

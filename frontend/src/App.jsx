@@ -15,6 +15,7 @@ import SubscriptionPage   from './pages/SubscriptionPage'
 import StudentHomePage    from './pages/StudentHomePage'
 import TestPage           from './pages/TestPage'
 import ResultsPage        from './pages/ResultsPage'
+import MindmapPage         from './pages/MindmapPage'
 
 export default function App() {
   return (
@@ -57,7 +58,7 @@ export default function App() {
             <ProtectedRoute allowedRoles={['student', 'parent']}>
               <StudentHomePage />
             </ProtectedRoute>
-          } />  
+          } />
           <Route path="/test/:sessionId" element={
             <ProtectedRoute allowedRoles={['student', 'parent']}>
               <TestPage />
@@ -66,6 +67,11 @@ export default function App() {
           <Route path="/results/:sessionId" element={
             <ProtectedRoute allowedRoles={['student', 'parent']}>
               <ResultsPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/mindmap/:studentId" element={
+            <ProtectedRoute allowedRoles={['student', 'parent']}>
+              <MindmapPage />
             </ProtectedRoute>
           } />
 

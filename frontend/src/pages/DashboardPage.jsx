@@ -4,7 +4,7 @@ import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import Navbar from '../components/Navbar'
 import LoadingSpinner from '../components/LoadingSpinner'
-import ParentBackground from '../components/ParentBackground'
+import { DashboardBackdrop, DashboardHero } from '../components/DashboardShell'
 
 export default function DashboardPage() {
     const { user } = useAuth()
@@ -80,48 +80,34 @@ export default function DashboardPage() {
 
     return (
         <div className="page-bg">
-            <ParentBackground />
+            <DashboardBackdrop />
             <Navbar />
 
             <div className="container section" style={{ position: 'relative', zIndex: 1 }}>
-                {/* Header */}
-                <div style={{
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                    marginBottom: '2rem', flexWrap: 'wrap', gap: '1rem',
-                    background: 'var(--clr-surface)',
-                    backdropFilter: 'blur(20px)',
-                    borderRadius: 20,
-                    padding: '1.5rem 2rem',
-                    border: '1px solid var(--clr-border)',
-                    boxShadow: '0 4px 24px rgba(124,58,237,0.15)',
-                }}>
-                    <div>
-                        <h1 style={{ fontSize: '1.8rem', fontWeight: 900, margin: 0, color: 'var(--clr-text)' }}>
-                            Parent Dashboard 👨‍👩‍👧
-                        </h1>
-                        <p style={{ color: 'var(--clr-text-muted)', marginTop: 4, fontSize: '0.9rem' }}>
-                            Manage your children's 11+ preparation
-                        </p>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <span style={{
-                            padding: '0.4rem 1rem', borderRadius: 99, fontSize: '0.82rem', fontWeight: 700,
-                            background: isPremium ? 'rgba(245,158,11,0.15)' : 'rgba(124,58,237,0.15)',
-                            color: isPremium ? '#d97706' : '#7c3aed',
-                            border: `1px solid ${isPremium ? 'rgba(245,158,11,0.4)' : 'rgba(139,92,246,0.4)'}`,
-                        }}>
-                            {isPremium ? '⭐ Premium' : '🆓 Free Plan'}
-                        </span>
-                        {!isPremium && (
-                            <Link to="/subscription" style={{
-                                padding: '0.5rem 1.25rem', borderRadius: 99, fontSize: '0.85rem', fontWeight: 800,
-                                background: 'linear-gradient(135deg, #f59e0b, #d97706)',
-                                color: '#fff', textDecoration: 'none',
-                                boxShadow: '0 4px 16px rgba(245,158,11,0.4)',
-                            }}>Upgrade →</Link>
-                        )}
-                    </div>
-                </div>
+                <DashboardHero
+                    title="Parent Dashboard 👨‍👩‍👧"
+                    subtitle="Manage your children's 11+ preparation"
+                    right={(
+                        <>
+                            <span style={{
+                                padding: '0.4rem 1rem', borderRadius: 99, fontSize: '0.82rem', fontWeight: 700,
+                                background: isPremium ? 'rgba(245,158,11,0.15)' : 'rgba(124,58,237,0.15)',
+                                color: isPremium ? '#d97706' : '#7c3aed',
+                                border: `1px solid ${isPremium ? 'rgba(245,158,11,0.4)' : 'rgba(139,92,246,0.4)'}`,
+                            }}>
+                                {isPremium ? '⭐ Premium' : '🆓 Free Plan'}
+                            </span>
+                            {!isPremium && (
+                                <Link to="/subscription" style={{
+                                    padding: '0.5rem 1.25rem', borderRadius: 99, fontSize: '0.85rem', fontWeight: 800,
+                                    background: 'linear-gradient(135deg, #f59e0b, #d97706)',
+                                    color: '#fff', textDecoration: 'none',
+                                    boxShadow: '0 4px 16px rgba(245,158,11,0.4)',
+                                }}>Upgrade →</Link>
+                            )}
+                        </>
+                    )}
+                />
 
                 {error && <div className="alert alert-error" style={{ marginBottom: '1.5rem' }}>{error}</div>}
 
@@ -186,6 +172,7 @@ export default function DashboardPage() {
                                                 onSetPin={() => { setPinModal({ studentId: s.id }); setPinValue(''); setPinError('') }}
                                                 onOpenStudent={() => navigate(`/student/${s.id}`)}
                                                 onAnalytics={() => navigate(`/analytics/${s.id}`)}
+                                                onMindmap={() => navigate(`/mindmap/${s.id}`)}
                                             />
                                         )
                                     })}
@@ -272,7 +259,7 @@ export default function DashboardPage() {
     )
 }
 
-function StudentCard({ student, colors, onSetPin, onOpenStudent, onAnalytics }) {
+function StudentCard({ student, colors, onSetPin, onOpenStudent, onAnalytics, onMindmap }) {
     return (
         <div style={{
             borderRadius: 20,
@@ -317,7 +304,7 @@ function StudentCard({ student, colors, onSetPin, onOpenStudent, onAnalytics }) 
                 }}>👤 Open student dashboard</button>
 
                 <div style={{ display: 'flex', gap: '0.6rem' }}>
-                    <button onClick={onSetPin} style={{
+                    <button type="button" onClick={onSetPin} style={{
                         flex: 1, padding: '0.6rem', borderRadius: 12, cursor: 'pointer',
                         background: 'var(--clr-surface)',
                         border: `1.5px solid ${colors.border}`,
@@ -326,7 +313,7 @@ function StudentCard({ student, colors, onSetPin, onOpenStudent, onAnalytics }) 
                     }}>
                         {student.has_pin ? '✏️ Change PIN' : '🔒 Set PIN'}
                     </button>
-                    <button onClick={onAnalytics} style={{
+                    <button type="button" onClick={onAnalytics} style={{
                         flex: 1, padding: '0.6rem', borderRadius: 12, border: 'none', cursor: 'pointer',
                         background: 'var(--clr-surface)',
                         border: `1.5px solid ${colors.border}`,
@@ -334,6 +321,14 @@ function StudentCard({ student, colors, onSetPin, onOpenStudent, onAnalytics }) 
                         transition: 'all 0.2s ease',
                     }}>📊 Analytics</button>
                 </div>
+                <button type="button" onClick={onMindmap} style={{
+                    width: '100%', padding: '0.6rem', borderRadius: 12, cursor: 'pointer',
+                    background: 'var(--clr-surface)',
+                    border: `1.5px solid ${colors.border}`,
+                    color: colors.accent, fontWeight: 700, fontSize: '0.82rem',
+                    marginTop: '0.6rem',
+                    transition: 'all 0.2s ease',
+                }}>🗺️ View learning map</button>
             </div>
         </div>
     )

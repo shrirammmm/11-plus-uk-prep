@@ -6,7 +6,7 @@ import Navbar from '../components/Navbar'
 import LoadingSpinner from '../components/LoadingSpinner'
 import DiagramRenderer from '../components/DiagramRenderer'
 import { ScoreHero, StarRating } from '../components/Gamification'
-import StudentBackground from '../components/StudentBackground'
+import { DashboardBackdrop, DashboardHero } from '../components/DashboardShell'
 
 function formatTime(seconds) {
     if (!seconds || isNaN(seconds)) return null
@@ -47,13 +47,13 @@ export default function ResultsPage() {
 
     if (loading) return (
         <div className="page-bg" style={{ display:'flex', alignItems:'center', justifyContent:'center', minHeight:'100vh' }}>
-            <StudentBackground />
+            <DashboardBackdrop />
             <LoadingSpinner />
         </div>
     )
     if (error || !results) return (
         <div className="page-bg" style={{ display:'flex', alignItems:'center', justifyContent:'center', minHeight:'100vh' }}>
-            <StudentBackground />
+            <DashboardBackdrop />
             <div className="card" style={{ textAlign:'center', maxWidth:400 }}>
                 <p className="text-muted">{error || 'No results found.'}</p>
                 <button className="btn btn-primary" style={{ marginTop:'1rem' }} onClick={() => navigate(-1)}>Go Back</button>
@@ -80,9 +80,14 @@ export default function ResultsPage() {
 
     return (
         <div className="page-bg">
-            <StudentBackground />
+            <DashboardBackdrop />
             <Navbar />
             <div className="container section" style={{ position:'relative', zIndex:1, maxWidth:800 }}>
+                <DashboardHero
+                    title="Session results 🏁"
+                    subtitle={session?.subject_name ? `${session.subject_name} · ${total} questions` : `Your score · ${total} questions`}
+                    right={false}
+                />
                 <div className="card" style={{ textAlign:'center', marginBottom:'2rem', padding:'2rem 1.5rem' }}>
                     <ScoreHero score={score} correct={correct} total={total} timeTaken={timeTaken} />
                     <div style={{ margin:'1rem 0 1.5rem' }}><StarRating score={score} /></div>

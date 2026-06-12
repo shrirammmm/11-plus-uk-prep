@@ -6,7 +6,7 @@ import ProgressBar from '../components/ProgressBar'
 import Timer from '../components/Timer'
 import QuestionCard from '../components/QuestionCard'
 import OptionButton from '../components/OptionButton'
-import StudentBackground from '../components/StudentBackground'
+import { DashboardBackdrop } from '../components/DashboardShell'
 
 export default function TestPage() {
     const { sessionId } = useParams()
@@ -110,13 +110,13 @@ export default function TestPage() {
 
     if (loading) return (
         <div className="page-bg" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-            <StudentBackground />
+            <DashboardBackdrop />
             <LoadingSpinner />
         </div>
     )
     if (error) return (
         <div className="page-bg" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-            <StudentBackground />
+            <DashboardBackdrop />
             <div className="card" style={{ textAlign: 'center', maxWidth: 400 }}>
                 <p className="text-muted">{error}</p>
                 <button className="btn btn-primary" style={{ marginTop: '1rem' }} onClick={() => navigate(-1)}>Go Back</button>
@@ -126,8 +126,15 @@ export default function TestPage() {
 
     return (
         <div className="page-bg" style={{ minHeight: '100vh' }}>
-            <StudentBackground />
-            <div style={{ position: 'sticky', top: 0, zIndex: 100, backdropFilter: 'blur(20px)', background: 'var(--clr-surface)', borderBottom: '1px solid var(--clr-border)', padding: '0.75rem 1.5rem' }}>
+            <DashboardBackdrop />
+            <div style={{
+                position: 'sticky', top: 0, zIndex: 100,
+                backdropFilter: 'blur(20px)',
+                background: 'var(--clr-surface)',
+                borderBottom: '1px solid var(--clr-border)',
+                boxShadow: '0 4px 24px rgba(124,58,237,0.12)',
+                padding: '0.75rem 1.5rem',
+            }}>
                 <div className="container" style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                     <div style={{ flex: 1, minWidth: 180 }}>
                         <div className="flex justify-between items-center" style={{ marginBottom: 4 }}>

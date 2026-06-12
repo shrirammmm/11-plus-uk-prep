@@ -6,6 +6,7 @@ import { useSearchParams, useNavigate, Link } from 'react-router-dom'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import { navigateAfterAuth } from '../utils/navigateAfterAuth'
+import { DashboardBackdrop } from '../components/DashboardShell'
 
 export default function VerifyEmailPage() {
     const [searchParams]      = useSearchParams()
@@ -35,7 +36,8 @@ export default function VerifyEmailPage() {
     }, [])
 
     return (
-        <div className="auth-page">
+        <div className="auth-page" style={{ position: 'relative' }}>
+            <DashboardBackdrop />
             <div className="orb orb-violet" />
             <div className="orb orb-teal"   />
 

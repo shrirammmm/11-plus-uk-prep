@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/api'
+import { DashboardBackdrop } from '../components/DashboardShell'
 
 export default function ForgotPasswordPage() {
     const [email, setEmail]   = useState('')
@@ -24,7 +25,8 @@ export default function ForgotPasswordPage() {
     }
 
     return (
-        <div className="auth-page">
+        <div className="auth-page" style={{ position: 'relative' }}>
+            <DashboardBackdrop />
             <div className="orb orb-violet" />
             <div className="orb orb-amber"  />
 
