@@ -16,6 +16,10 @@ import StudentHomePage    from './pages/StudentHomePage'
 import TestPage           from './pages/TestPage'
 import ResultsPage        from './pages/ResultsPage'
 import MindmapPage         from './pages/MindmapPage'
+import AnnouncementsPage   from './pages/AnnouncementsPage'
+import AssignmentsPage     from './pages/AssignmentsPage'
+import CourseVideosPage    from './pages/CourseVideosPage'
+import TestScoresPage      from './pages/TestScoresPage'
 
 export default function App() {
   return (
@@ -72,6 +76,26 @@ export default function App() {
           <Route path="/mindmap/:studentId" element={
             <ProtectedRoute allowedRoles={['student', 'parent']}>
               <MindmapPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/announcements" element={
+            <ProtectedRoute allowedRoles={['student', 'parent', 'admin']}>
+              <AnnouncementsPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/assignments/:studentId" element={
+            <ProtectedRoute allowedRoles={['student', 'parent']}>
+              <AssignmentsPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/videos/:studentId" element={
+            <ProtectedRoute allowedRoles={['student', 'parent']}>
+              <CourseVideosPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/scores/:studentId" element={
+            <ProtectedRoute allowedRoles={['student', 'parent']}>
+              <TestScoresPage />
             </ProtectedRoute>
           } />
 

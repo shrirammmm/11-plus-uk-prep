@@ -1,5 +1,6 @@
 // analytics.controller.js
 const db = require('../db')
+const { assertStudentAccess } = require('./courseHelpers')
 
 exports.getStudentAnalytics = async (req, res, next) => {
     try {
@@ -246,6 +247,195 @@ exports.getMindmapData = async (req, res, next) => {
 
         return res.json({ overall, subjects })
     } catch (err) {
+        next(err)
+    }
+}
+
+// ── MODULE 4: Extended test score analytics ─────────────────────────────────
+
+function sessionFilterSql(attemptFilter, testType, paramOffset) {
+    const parts = [`ps.status = 'completed'`]
+    if (testType && testType !== 'all') {
+        parts.push(`ps.mode = $${paramOffset}`)
+    }
+    if (attemptFilter === 'last_full') {
+        parts.push(`ps.id = (
+            SELECT ps2.id FROM practice_sessions ps2
+            WHERE ps2.student_id = ps.student_id AND ps2.status = 'completed'
+            ORDER BY ps2.completed_at DESC LIMIT 1
+        )`)
+    } else if (attemptFilter === 'first') {
+        parts.push(`ps.id = (
+            SELECT ps2.id FROM practice_sessions ps2
+            WHERE ps2.student_id = ps.student_id AND ps2.status = 'completed'
+            ORDER BY ps2.completed_at ASC LIMIT 1
+        )`)
+    } else if (attemptFilter === 'all_full') {
+        parts.push(`ps.total_questions >= 10`)
+    }
+    return parts.join(' AND ')
+}
+
+exports.getTestScoreHistory = async (req, res, next) => {
+    try {
+        const studentId = await assertStudentAccess(req, req.params.studentId)
+        const {
+            attempt_filter: attemptFilter = 'all',
+            test_type: testType = 'all',
+            year_group: yearGroup,
+        } = req.query
+
+        const params = [studentId]
+        let extra = ''
+        if (testType && testType !== 'all') params.push(testType)
+        if (yearGroup) {
+            params.push(parseInt(yearGroup, 10))
+            extra = ` AND st.target_exam_year = $${params.length}`
+        }
+
+        const where = sessionFilterSql(attemptFilter, testType, 2)
+
+        const { rows } = await db.query(
+            `SELECT
+                ps.id AS session_id,
+                ps.completed_at AS date,
+                sub.name AS subject,
+                ps.mode AS test_type,
+                ROUND(ps.score_percentage::numeric, 1) AS score_pct,
+                ps.total_questions,
+                ps.correct_count
+             FROM practice_sessions ps
+             JOIN subjects sub ON sub.id = ps.subject_id
+             JOIN students st ON st.id = ps.student_id
+             WHERE ps.student_id = $1 AND ${where}${extra}
+             ORDER BY ps.completed_at ASC`,
+            params
+        )
+
+        return res.json({ history: rows })
+    } catch (err) {
+        if (err.status) return res.status(err.status).json({ error: err.message })
+        next(err)
+    }
+}
+
+exports.getWeeklyAverage = async (req, res, next) => {
+    try {
+        const studentId = await assertStudentAccess(req, req.params.studentId)
+        const { subject_id: subjectId } = req.query
+
+        const params = [studentId]
+        let subjectFilter = ''
+        if (subjectId) {
+            params.push(parseInt(subjectId, 10))
+            subjectFilter = ` AND ps.subject_id = $${params.length}`
+        }
+
+        const { rows } = await db.query(
+            `SELECT
+                to_char(date_trunc('week', ps.completed_at), 'Mon DD') AS week_label,
+                date_trunc('week', ps.completed_at) AS week_start,
+                sub.name AS subject,
+                ROUND(AVG(ps.score_percentage)::numeric, 1) AS average
+             FROM practice_sessions ps
+             JOIN subjects sub ON sub.id = ps.subject_id
+             WHERE ps.student_id = $1 AND ps.status = 'completed'${subjectFilter}
+             GROUP BY week_start, sub.name
+             ORDER BY week_start ASC`,
+            params
+        )
+
+        return res.json({ weekly: rows })
+    } catch (err) {
+        if (err.status) return res.status(err.status).json({ error: err.message })
+        next(err)
+    }
+}
+
+exports.getCohortComparison = async (req, res, next) => {
+    try {
+        const { year_group: yearGroup } = req.query
+        if (!yearGroup) {
+            return res.status(400).json({ error: 'year_group query param required' })
+        }
+
+        const { rows } = await db.query(
+            `SELECT
+                to_char(date_trunc('week', ps.completed_at), 'Mon DD') AS week_label,
+                date_trunc('week', ps.completed_at) AS week_start,
+                ROUND(AVG(ps.score_percentage)::numeric, 1) AS cohort_average
+             FROM practice_sessions ps
+             JOIN students st ON st.id = ps.student_id
+             WHERE ps.status = 'completed' AND st.target_exam_year = $1
+             GROUP BY week_start
+             ORDER BY week_start ASC`,
+            [parseInt(yearGroup, 10)]
+        )
+
+        return res.json({ cohort: rows })
+    } catch (err) {
+        next(err)
+    }
+}
+
+exports.getStudentComparison = async (req, res, next) => {
+    try {
+        const parentId = req.user.id
+        if (req.user.role !== 'parent' && req.user.role !== 'admin') {
+            return res.status(403).json({ error: 'Forbidden' })
+        }
+
+        const { rows } = await db.query(
+            `SELECT
+                s.id AS student_id,
+                s.first_name AS name,
+                COUNT(ps.id) FILTER (WHERE ps.status = 'completed') AS total_sessions,
+                ROUND(COALESCE(AVG(ps.score_percentage) FILTER (WHERE ps.status = 'completed'), 0)::numeric, 1) AS avg_score,
+                ROUND(COALESCE(MAX(ps.score_percentage) FILTER (WHERE ps.status = 'completed'), 0)::numeric, 1) AS best_score
+             FROM students s
+             LEFT JOIN practice_sessions ps ON ps.student_id = s.id
+             WHERE s.parent_id = $1
+             GROUP BY s.id, s.first_name
+             ORDER BY s.first_name`,
+            [parentId]
+        )
+
+        return res.json({ children: rows })
+    } catch (err) {
+        next(err)
+    }
+}
+
+exports.exportTestScoresCSV = async (req, res, next) => {
+    try {
+        const studentId = await assertStudentAccess(req, req.params.studentId)
+        const { attempt_filter: attemptFilter = 'all', test_type: testType = 'all' } = req.query
+
+        const params = [studentId]
+        const where = sessionFilterSql(attemptFilter, testType, 2)
+
+        const { rows } = await db.query(
+            `SELECT ps.completed_at, sub.name AS subject, ps.mode,
+                    ps.score_percentage, ps.total_questions, ps.correct_count
+             FROM practice_sessions ps
+             JOIN subjects sub ON sub.id = ps.subject_id
+             WHERE ps.student_id = $1 AND ${where}
+             ORDER BY ps.completed_at DESC`,
+            params
+        )
+
+        const header = 'Date,Subject,Mode,ScorePct,TotalQuestions,Correct'
+        const lines = rows.map((r) =>
+            [r.completed_at, r.subject, r.mode, r.score_percentage, r.total_questions, r.correct_count]
+                .map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`)
+                .join(',')
+        )
+
+        res.setHeader('Content-Type', 'text/csv')
+        res.setHeader('Content-Disposition', `attachment; filename="test-scores-${studentId}.csv"`)
+        return res.send([header, ...lines].join('\n'))
+    } catch (err) {
+        if (err.status) return res.status(err.status).json({ error: err.message })
         next(err)
     }
 }

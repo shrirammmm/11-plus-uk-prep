@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate, Navigate } from 'react-router-dom'
+import { useParams, useNavigate, Navigate, Link } from 'react-router-dom'
 import api from '../api/api'
 import { useAuth } from '../context/AuthContext'
 import Navbar from '../components/Navbar'
@@ -186,6 +186,7 @@ export default function MindmapPage() {
                     right={(
                         <>
                             <button type="button" onClick={() => navigate(-1)} style={lmBackBtnStyle}>←</button>
+                            <Link to={`/assignments/${studentId}`} style={{ ...lmHeaderPillStyle, textDecoration: 'none' }}>📚 Assignments</Link>
                             <span style={lmHeaderPillStyle}>
                                 Overall: {overall}% complete
                             </span>

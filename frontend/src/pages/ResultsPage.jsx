@@ -45,6 +45,27 @@ export default function ResultsPage() {
             .finally(() => setLoading(false))
     }, [sessionId])
 
+    useEffect(() => {
+        if (!results || !sessionId) return
+        const raw = sessionStorage.getItem(`assignmentTask_${sessionId}`)
+        if (!raw) return
+        try {
+            const { taskId, studentId: sid } = JSON.parse(raw)
+            const session = results.session || results
+            const timeTaken = session.time_taken_seconds
+                || (session.completed_at && session.started_at
+                    ? Math.round((new Date(session.completed_at) - new Date(session.started_at)) / 1000)
+                    : null)
+            api.patch(`/api/assignments/tasks/${taskId}/complete`, {
+                student_id: sid,
+                session_id: Number(sessionId),
+                time_taken_seconds: timeTaken,
+            }).finally(() => sessionStorage.removeItem(`assignmentTask_${sessionId}`))
+        } catch {
+            sessionStorage.removeItem(`assignmentTask_${sessionId}`)
+        }
+    }, [results, sessionId])
+
     if (loading) return (
         <div className="page-bg" style={{ display:'flex', alignItems:'center', justifyContent:'center', minHeight:'100vh' }}>
             <DashboardBackdrop />

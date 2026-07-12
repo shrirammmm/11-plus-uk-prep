@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import useUnreadAnnouncements from '../hooks/useUnreadAnnouncements'
 
 export default function Navbar() {
     const { user, logout, parentToken, switchToParent } = useAuth()
     const navigate = useNavigate()
+    const { count: unreadAnnouncements } = useUnreadAnnouncements()
 
     const [isLightMode, setIsLightMode] = useState(false);
 
@@ -56,6 +58,26 @@ export default function Navbar() {
 
                 {user ? (
                     <>
+                        <Link to="/announcements" className="btn btn-ghost btn-sm" style={{ position: 'relative', fontSize: '1.15rem' }} title="Announcements">
+                            🔔
+                            {unreadAnnouncements > 0 && (
+                                <span style={{
+                                    position: 'absolute', top: 2, right: 2,
+                                    minWidth: 16, height: 16, borderRadius: 99,
+                                    background: '#ef4444', color: '#fff',
+                                    fontSize: '0.65rem', fontWeight: 800,
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    padding: '0 4px',
+                                }}>{unreadAnnouncements > 9 ? '9+' : unreadAnnouncements}</span>
+                            )}
+                        </Link>
+                        {user.role === 'student' && (
+                            <>
+                                <Link to={`/assignments/${user.studentId}`} className="btn btn-ghost btn-sm">Assignments</Link>
+                                <Link to={`/videos/${user.studentId}`} className="btn btn-ghost btn-sm">Videos</Link>
+                                <Link to={`/scores/${user.studentId}`} className="btn btn-ghost btn-sm">Scores</Link>
+                            </>
+                        )}
                         {user.role === 'student' && parentToken && (
                             <button
                                 className="btn btn-outline btn-sm"
@@ -68,6 +90,7 @@ export default function Navbar() {
                             <>
                                 <Link to="/dashboard" className="btn btn-ghost btn-sm">Dashboard</Link>
                                 <Link to="/subscription" className="btn btn-ghost btn-sm">Subscription</Link>
+                                <Link to="/announcements" className="btn btn-ghost btn-sm">Announcements</Link>
                             </>
                         )}
                         <div className="flex items-center gap-sm">

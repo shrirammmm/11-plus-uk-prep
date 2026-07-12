@@ -11,6 +11,9 @@ const answerRoutes    = require('./routes/answer.routes');
 const analyticsRoutes = require('./routes/analytics.routes');
 const stripeRoutes    = require('./routes/stripe.routes');
 const historyRoutes   = require('./routes/history.routes');
+const announcementRoutes = require('./routes/announcement.routes');
+const assignmentRoutes   = require('./routes/assignment.routes');
+const videoRoutes        = require('./routes/video.routes');
 
 const app  = express();
 const PORT = process.env.PORT || 5000;
@@ -41,6 +44,9 @@ app.use('/api/sessions',   answerRoutes);
 app.use('/api/analytics',  analyticsRoutes);
 app.use('/api',            stripeRoutes);
 app.use('/api/history',    historyRoutes);
+app.use('/api/announcements', announcementRoutes);
+app.use('/api/assignments',   assignmentRoutes);
+app.use('/api/videos',        videoRoutes);
 
 // ── 404
 app.use((_req, res) => res.status(404).json({ error: 'Route not found' }));
